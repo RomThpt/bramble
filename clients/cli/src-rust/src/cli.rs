@@ -22,7 +22,7 @@ const SHARED: usize = 100;
 #[derive(Parser)]
 #[command(
     name = "bramble",
-    version,
+    version = crate::VERSION,
     about = "The password manager you own.",
     disable_help_subcommand = true
 )]
@@ -993,7 +993,7 @@ fn shown(full: clap::Command) -> clap::Command {
     // Built, so its --help and --version (translated) are among them: none of clap's own besides.
     let args: Vec<clap::Arg> = full.get_arguments().cloned().collect();
     clap::Command::new("bramble")
-        .version(env!("CARGO_PKG_VERSION"))
+        .version(crate::VERSION)
         .about(tr(header::TAGLINE).to_owned())
         .disable_help_flag(true)
         .disable_version_flag(true)

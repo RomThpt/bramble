@@ -670,6 +670,10 @@ msgstr "Nouveau mot de passe maître :"
 msgid "New password (leave empty to generate one):"
 msgstr "Nouveau mot de passe (laisser vide pour en générer un) :"
 
+#: clients/cli/src/ui.ts
+msgid "No answer in time, so the command stopped and the vault is locked."
+msgstr "Aucune réponse en temps voulu : la commande s'est arrêtée et le coffre-fort est verrouillé."
+
 #: clients/cli/src/commands/entries.ts
 msgid "No entries in {vaultName}."
 msgstr "Aucune entrée dans {vaultName}."

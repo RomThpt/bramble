@@ -344,6 +344,46 @@ fn an_idle_vault_locks_and_a_locked_agent_exits() {
     wait_for("the agent to exit", || !socket.exists());
 }
 
+// A terminal left at a question (here `vault remove` asking for the vault's name), as at the
+// entry picker: the idle lock still comes, and the question goes with it.
+#[test]
+fn a_question_nobody_answers_ends_at_the_idle_lock_and_the_vault_locks() {
+    use std::io::{BufRead, BufReader};
+    let h = Home::with(&[("BRAMBLE_CLI_IDLE_LOCK_SECONDS", "2")]);
+    h.ok(&["init", "--master-password", PW]);
+    let socket = h.data().join("cli/agent.sock");
+    let mut stream = std::os::unix::net::UnixStream::connect(&socket).unwrap();
+    let request = serde_json::json!({
+        "type": "request", "command": "vault.remove", "args": {}, "interactive": true,
+    });
+    writeln!(stream, "{request}").unwrap();
+    let mut lines = BufReader::new(stream.try_clone().unwrap()).lines();
+    // What the agent sends next, past the lines it only says.
+    let mut next = || loop {
+        let message = serde_json::from_str::<Value>(&lines.next().unwrap().unwrap()).unwrap();
+        if message["type"] != "say" {
+            break message;
+        }
+    };
+    assert_eq!(next()["type"], "accepted");
+    let asked = next();
+    assert_eq!(asked["type"], "ask", "{asked}");
+    let started = Instant::now();
+    let ended = next();
+    assert_eq!(ended["type"], "error", "{ended}");
+    assert!(
+        ended["message"]
+            .as_str()
+            .unwrap()
+            .contains("No answer in time"),
+        "{ended}"
+    );
+    assert!(started.elapsed() < Duration::from_secs(10));
+    drop(stream);
+    assert!(h.ok(&["status"])["unlocked"].is_null());
+    assert_eq!(h.ok(&["vaults"])["vaults"].as_array().unwrap().len(), 1);
+}
+
 #[test]
 fn a_second_agent_on_the_same_data_dir_steps_aside() {
     let h = Home::new();
@@ -405,7 +445,11 @@ fn without_a_terminal_bramble_alone_prints_the_help() {
         .unwrap();
     let help = String::from_utf8_lossy(&out.stderr);
     assert_eq!(out.status.code(), Some(2));
-    assert!(help.starts_with("Bramble - "), "{help}");
+    let stage = match bramble_cli::STAGE {
+        "" => String::new(),
+        stage => format!(" ({stage})"),
+    };
+    assert!(help.starts_with(&format!("Bramble{stage} - ")), "{help}");
     assert!(
         help.contains("Entries:") && help.contains("Vaults:"),
         "{help}"

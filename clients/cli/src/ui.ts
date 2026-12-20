@@ -54,6 +54,21 @@ export function yesWords(i18n: I18n): { short: string; accepted: Set<string> } {
 	return { short, accepted: new Set(["y", "yes", plain(yes), plain(short)]) };
 }
 
+/** How the agent fails a question nobody answered within the idle lock (agent/mod.rs). */
+const UNANSWERED = "unanswered";
+
+/** The terminal's answer; a question left open past the idle lock ends the command, which the
+ * agent then locks behind. */
+async function answer(question: Record<string, unknown>): Promise<string> {
+	try {
+		return (await invoke<{ answer: string }>("ui_ask", question)).answer;
+	} catch (e) {
+		if (e instanceof Error && e.message === UNANSWERED)
+			throw new CliError(msg`No answer in time, so the command stopped and the vault is locked.`);
+		throw e;
+	}
+}
+
 export function terminalUi(i18n: I18n, interactive: boolean, pickers = false): Ui {
 	const ask = async (
 		kind: "secret" | "confirm" | "text",
@@ -62,7 +77,7 @@ export function terminalUi(i18n: I18n, interactive: boolean, pickers = false): U
 		shown = prompt,
 	) => {
 		if (!interactive) throw new NeedsTerminal(prompt.replace(/[:?]\s*$/, ""), flag);
-		return (await invoke<{ answer: string }>("ui_ask", { kind, prompt: shown })).answer;
+		return answer({ kind, prompt: shown });
 	};
 	return {
 		interactive,
@@ -74,9 +89,7 @@ export function terminalUi(i18n: I18n, interactive: boolean, pickers = false): U
 				detail: c.detail ?? "",
 				value: c.value,
 			}));
-			return (
-				await invoke<{ answer: string }>("ui_ask", { kind: "select", prompt, choices: shown })
-			).answer;
+			return answer({ kind: "select", prompt, choices: shown });
 		},
 		secret: (prompt, flag) => ask("secret", prompt, flag),
 		confirm: async (prompt, flag) => {

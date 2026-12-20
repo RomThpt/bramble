@@ -227,8 +227,16 @@ fn run_selftest() -> ExitCode {
 }
 
 async fn selftest() -> Result<String, String> {
-    let dir = std::env::temp_dir().join(format!("bramble-selftest-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).map_err(|e| format!("temp dir: {e}"))?;
+    // A folder of its own in the shared temp folder: named at random, owner-only, and new, never
+    // one someone left there (or a link to elsewhere) for its vault writes to land in.
+    let mut nonce = [0u8; 8];
+    getrandom::getrandom(&mut nonce).map_err(|e| format!("temp dir: {e}"))?;
+    let name = format!("bramble-selftest-{:016x}", u64::from_le_bytes(nonce));
+    let dir = std::env::temp_dir().join(name);
+    let mut folder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut folder, 0o700);
+    folder.create(&dir).map_err(|e| format!("temp dir: {e}"))?;
     let result = async {
         let engine = Engine::new(Rc::new(Host::new(dir.clone())), Rc::new(Stderr)).await?;
         engine.eval("bramble-cli.js", BUNDLE).await?;

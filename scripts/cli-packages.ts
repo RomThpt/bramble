@@ -6,10 +6,13 @@
 // order on disk.
 //
 //   node scripts/cli-packages.ts <bramble> --os linux --arch amd64|arm64 --out <dir>
-//   node scripts/cli-packages.ts <bramble> --os macos --arch universal --out <dir>
+//   node scripts/cli-packages.ts <bramble> --os macos --arch universal --completions <dir> --out <dir>
+//   node scripts/cli-packages.ts <bramble> --write-completions <dir>
 //
-// It runs the binary for its shell completions, so it runs where the binary does: the Linux
-// container for Linux, a Mac for macOS (after signing, so the tarball carries the signed binary).
+// The shell completions come from the binary itself, run where it builds: the Linux container for
+// Linux. For macOS the build job writes them (--write-completions) and hands them over with the
+// binary, and packing after signing reads them (--completions): the signing job holds the Apple
+// keys, so it never runs the binary it signs.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -18,7 +21,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { CLI_CARGO, readCliVersion } from "./cli-version.ts";
+import { CLI_CARGO, readCliStage, readCliVersion } from "./cli-version.ts";
 import { packDeb } from "./deb-reproducible.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -75,11 +78,48 @@ export function gzip(data: Buffer): Buffer {
 	return out;
 }
 
+export interface Completions {
+	bash: Buffer;
+	zsh: Buffer;
+	fish: Buffer;
+}
+
+/** Where each shell's script lives in a folder of them, as the tarball names it. */
+const COMPLETION_FILES: Record<keyof Completions, string> = {
+	zsh: "_bramble",
+	bash: "bramble.bash",
+	fish: "bramble.fish",
+};
+
 /** The binary's completion scripts, from the binary itself, so they never drift from its commands. */
-function completions(bin: string): { bash: Buffer; zsh: Buffer; fish: Buffer } {
+export function completions(bin: string): Completions {
 	const of = (shell: string) =>
 		execFileSync(bin, ["completions", shell], { stdio: ["ignore", "pipe", "ignore"] });
 	return { bash: of("bash"), zsh: of("zsh"), fish: of("fish") };
+}
+
+/** Completion scripts written by `writeCompletions`, read without running anything. */
+export function readCompletions(dir: string): Completions {
+	const of = (shell: keyof Completions) => readFileSync(join(dir, COMPLETION_FILES[shell]));
+	return { bash: of("bash"), zsh: of("zsh"), fish: of("fish") };
+}
+
+export function writeCompletions(bin: string, dir: string): void {
+	const shells = completions(bin);
+	mkdirSync(dir, { recursive: true });
+	for (const shell of Object.keys(COMPLETION_FILES) as (keyof Completions)[])
+		writeFileSync(join(dir, COMPLETION_FILES[shell]), shells[shell]);
+}
+
+/** The summary the packages give, with a pre-release's stage: "…, on the command line (alpha)". */
+export function cliSummary(stage: string): string {
+	const summary = "Bramble password manager, on the command line";
+	return stage ? `${summary} (${stage})` : summary;
+}
+
+/** The crate's release stage ("alpha"), "" once it graduates. */
+export function cliStage(): string {
+	return readCliStage(readFileSync(join(ROOT, CLI_CARGO), "utf8"));
 }
 
 /** The version releases carry, from the crate (release.ts bumps it there). */
@@ -104,9 +144,15 @@ export function packageNames(version: string, os: string, arch: string) {
 }
 
 /** The tarball: a folder named for the release, with the binary, the licence and completions. */
-export function tarball(bin: string, version: string, os: string, arch: string, epoch: number) {
+export function tarball(
+	bin: string,
+	shells: Completions,
+	version: string,
+	os: string,
+	arch: string,
+	epoch: number,
+) {
 	const top = `bramble-cli-${version}`;
-	const shells = completions(bin);
 	const entries: TarEntry[] = [
 		{ path: top, mode: 0o755 },
 		{ path: `${top}/LICENSE`, data: readFileSync(join(ROOT, "LICENSE")), mode: 0o644 },
@@ -132,7 +178,7 @@ License: GPL-3.0-only
 `;
 
 /** The .deb's control file. Installed-Size is a placeholder that packDeb fills in. */
-export function debControl(version: string, arch: string): string {
+export function debControl(version: string, arch: string, stage = ""): string {
 	return [
 		"Package: bramble-cli",
 		`Version: ${version}`,
@@ -143,7 +189,7 @@ export function debControl(version: string, arch: string): string {
 		"Section: utils",
 		"Priority: optional",
 		"Homepage: https://bramble.sh",
-		"Description: Bramble password manager, on the command line",
+		`Description: ${cliSummary(stage)}`,
 		" Your Bramble vaults in a terminal and in scripts: read a password or a 2FA code,",
 		" add and edit entries, import and export, and sync with your other devices.",
 		"",
@@ -151,11 +197,16 @@ export function debControl(version: string, arch: string): string {
 }
 
 /** The .deb: the binary in /usr/bin, completions where Debian's shells look for them. */
-export function deb(bin: string, version: string, arch: string, epoch: number) {
+export function deb(
+	bin: string,
+	shells: Completions,
+	version: string,
+	arch: string,
+	epoch: number,
+) {
 	const scratch = mkdtempSync(join(tmpdir(), "bramble-cli-deb-"));
 	try {
 		const root = join(scratch, "root");
-		const shells = completions(bin);
 		const files: [string, Buffer, number][] = [
 			["usr/bin/bramble", readFileSync(bin), 0o755],
 			["usr/share/bash-completion/completions/bramble", shells.bash, 0o644],
@@ -168,7 +219,7 @@ export function deb(bin: string, version: string, arch: string, epoch: number) {
 			writeFileSync(join(root, path), data, { mode });
 		}
 		mkdirSync(join(root, "DEBIAN"), { mode: 0o755 });
-		writeFileSync(join(root, "DEBIAN/control"), debControl(version, arch));
+		writeFileSync(join(root, "DEBIAN/control"), debControl(version, arch, cliStage()));
 		writeFileSync(
 			join(root, "DEBIAN/md5sums"),
 			files
@@ -185,11 +236,11 @@ export function deb(bin: string, version: string, arch: string, epoch: number) {
 
 /** The .rpm's spec: the files placed as Fedora and openSUSE place them. Requires come from the
  * binary itself (rpmbuild reads its ELF), so they name the glibc symbols it asks for. */
-export function rpmSpec(version: string): string {
+export function rpmSpec(version: string, stage = ""): string {
 	return `Name: bramble-cli
 Version: ${version}
 Release: 1
-Summary: Bramble password manager, on the command line
+Summary: ${cliSummary(stage)}
 License: GPL-3.0-only
 URL: https://bramble.sh
 
@@ -218,12 +269,17 @@ install -Dm0644 %{_sourcedir}/LICENSE %{buildroot}/usr/share/licenses/bramble-cl
  * every time from SOURCE_DATE_EPOCH and the host's name from here, and changes nothing it packs:
  * no stripping, no debug package, no build-id links.
  */
-export function rpm(bin: string, version: string, arch: string, epoch: number) {
+export function rpm(
+	bin: string,
+	shells: Completions,
+	version: string,
+	arch: string,
+	epoch: number,
+) {
 	const target = RPM_ARCH[arch];
 	if (!target) throw new Error(`no RPM architecture for ${arch}`);
 	const top = mkdtempSync(join(tmpdir(), "bramble-cli-rpm-"));
 	try {
-		const shells = completions(bin);
 		const sources = join(top, "SOURCES");
 		mkdirSync(sources, { recursive: true });
 		writeFileSync(join(sources, "bramble"), readFileSync(bin), { mode: 0o755 });
@@ -232,7 +288,7 @@ export function rpm(bin: string, version: string, arch: string, epoch: number) {
 		writeFileSync(join(sources, "bramble.fish"), shells.fish);
 		writeFileSync(join(sources, "LICENSE"), readFileSync(join(ROOT, "LICENSE")));
 		const spec = join(top, "bramble-cli.spec");
-		writeFileSync(spec, rpmSpec(version));
+		writeFileSync(spec, rpmSpec(version, cliStage()));
 		const define = (name: string, value: string) => ["--define", `${name} ${value}`];
 		execFileSync(
 			"rpmbuild",
@@ -270,15 +326,23 @@ function main(argv: string[]): void {
 		return value;
 	};
 	const bin = resolve(argv[0] ?? "");
+	if (argv.includes("--write-completions")) {
+		writeCompletions(bin, resolve(flag("write-completions")));
+		return;
+	}
 	const os = flag("os");
 	const arch = flag("arch");
 	const out = resolve(flag("out"));
 	const epoch = Number(process.env.SOURCE_DATE_EPOCH);
 	if (!Number.isInteger(epoch)) throw new Error("SOURCE_DATE_EPOCH, the commit's time, is missing");
 	const version = cliVersion();
+	const shells = argv.includes("--completions")
+		? readCompletions(resolve(flag("completions")))
+		: completions(bin);
 	mkdirSync(out, { recursive: true });
-	const made = [tarball(bin, version, os, arch, epoch)];
-	if (os === "linux") made.push(deb(bin, version, arch, epoch), rpm(bin, version, arch, epoch));
+	const made = [tarball(bin, shells, version, os, arch, epoch)];
+	if (os === "linux")
+		made.push(deb(bin, shells, version, arch, epoch), rpm(bin, shells, version, arch, epoch));
 	for (const { name, data } of made) {
 		writeFileSync(join(out, name), data);
 		console.log(`  ${join(out, name)}`);

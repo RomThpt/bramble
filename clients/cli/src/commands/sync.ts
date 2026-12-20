@@ -3,6 +3,7 @@
 import type { SyncEvent } from "@core/adapters/shell";
 import { SAS_EMOJI_NAMES } from "@core/app/components/sas-emoji-names";
 import { SYNC_LAST_SYNCED_KEY } from "@core/sync";
+import { waitingName } from "@core/sync/admission-store";
 import { givenDeviceName } from "@core/sync/device-names";
 import { readMailboxSettings } from "@core/sync/mailbox";
 import { activeDevices } from "@core/sync/roster";
@@ -248,7 +249,9 @@ async function invite(ctx: Context, args: z.infer<typeof pairArgs>): Promise<Res
 		for (;;) {
 			const event = await nextEvent(ctx, events);
 			if (event.kind === "enroll-approval" && event.sas && event.sasEmoji) {
-				deviceName = event.label || deviceName;
+				// The device's own word for itself, shown beside the symbols: one short line, with no
+				// characters that could draw over them.
+				deviceName = waitingName(event.label ?? "") || deviceName;
 				await ctx.ui.say(
 					[
 						"",
@@ -306,6 +309,7 @@ async function invite(ctx: Context, args: z.infer<typeof pairArgs>): Promise<Res
 	} finally {
 		events.stop();
 		await sync.enrollment.stopEnrollInvite();
+		sync.endInvite();
 	}
 }
 
@@ -411,7 +415,10 @@ export async function devices(ctx: Context): Promise<Result> {
 			signed: Boolean(d.sigKey),
 		}))
 		.sort((a, b) => Number(b.thisDevice) - Number(a.thisDevice) || b.addedAt - a.addedAt);
-	const width = Math.max(...rows.map((r) => columns(r.name)));
+	// Each member names its own device, so a name is shown as `waitingName` cleans one; the data
+	// keeps it as stored.
+	const shown = rows.map((r) => waitingName(r.name) || ctx.i18n._(msg`A device`));
+	const width = Math.max(...shown.map((name) => columns(name)));
 	const thisDevice = ctx.i18n._(
 		msg({ message: "this device", comment: "Marks the device you're on in the device list" }),
 	);
@@ -421,11 +428,11 @@ export async function devices(ctx: Context): Promise<Result> {
 			comment: "A device in the list whose entry carries no signature (an older version's)",
 		}),
 	);
-	const lines = rows.map((r) => {
+	const lines = rows.map((r, i) => {
 		const date = new Date(r.addedAt).toISOString().slice(0, 10);
 		return [
 			r.thisDevice ? "* " : "  ",
-			padEnd(r.name, width),
+			padEnd(shown[i] as string, width),
 			`  ${ctx.i18n._(msg`added ${date}`)}`,
 			r.thisDevice ? `  ${thisDevice}` : "",
 			r.signed ? "" : `  ${unsigned}`,

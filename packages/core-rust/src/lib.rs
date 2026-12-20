@@ -1685,10 +1685,22 @@ mod tests {
             name: "scan.pdf".into(),
         };
 
+        let partials = |dir: &std::path::Path| {
+            std::fs::read_dir(dir)
+                .unwrap()
+                .filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().ends_with(".partial"))
+                .count()
+        };
         let out = dir.join("export.kdbx");
         let len = kdbx::save_to_path(&entries, "pw", std::slice::from_ref(&file), &out).unwrap();
         assert_eq!(len, std::fs::metadata(&out).unwrap().len());
-        assert!(!dir.join(".export.kdbx.partial").exists());
+        assert_eq!(partials(&dir), 0);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&out).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600, "owner-only from the start, whatever the umask");
+        }
         let (read, attachments) =
             kdbx::open_full(&std::fs::read(&out).unwrap(), "pw", None).unwrap();
         assert_eq!(read[0].binaries[0].name, "scan.pdf");
@@ -1704,7 +1716,8 @@ mod tests {
         };
         let refused = dir.join("refused.kdbx");
         assert!(kdbx::save_to_path(&entries, "pw", &[short], &refused).is_err());
-        assert!(!refused.exists() && !dir.join(".refused.kdbx.partial").exists());
+        assert!(!refused.exists());
+        assert_eq!(partials(&dir), 0);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -77,8 +77,14 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { AMO_API, amoJwt } from "./amo-auth.ts";
 import { ASC_KEY_AGE } from "./asc-api-key.ts";
-import { packageNames } from "./cli-packages.ts";
-import { CLI_CARGO, CLI_LOCK, readCliVersion, withCliVersion } from "./cli-version.ts";
+import { packageNames, writeCompletions } from "./cli-packages.ts";
+import {
+	CLI_CARGO,
+	CLI_LOCK,
+	readCliStage,
+	readCliVersion,
+	withCliVersion,
+} from "./cli-version.ts";
 import { CWS_ITEM_ID } from "./cws-ids.ts";
 import { signingKey } from "./desktop-signing-key.ts";
 import { commitOverReleases, createTag } from "./github-commit.ts";
@@ -310,6 +316,7 @@ const CI_TARGETS = new Set(["android", "firefox", "chromium", "desktop", "ios", 
 const onRunner = [
 	"--runner-build",
 	"--runner-publish",
+	"--runner-gate",
 	"--runner-bump",
 	"--runner-prepare",
 	"--runner-compile",
@@ -2486,6 +2493,7 @@ async function releaseCli(version: string): Promise<void> {
 		fail(`invalid version "${version}". want major.minor.patch`);
 	const tag = `${version}-cli`;
 	if (viaCi) return await dispatchRelease("cli-release.yml", version, tag);
+	if (flags.has("--runner-gate")) return runnerGateCli(tag);
 	if (flags.has("--runner-bump")) return runnerBumpCli(version, tag);
 	if (flags.has("--runner-prepare")) return runnerPrepareCli(version);
 	if (flags.has("--runner-compile")) return runnerCompileCli(version);
@@ -2510,11 +2518,24 @@ function bumpCli(version: string): string[] {
 	return files;
 }
 
-/** `--runner-bump`, the first job: gates, then commits the version through GitHub's API. */
+/**
+ * `--runner-gate`, the first job: lint, types, tests. It runs every dependency's code and holds no
+ * token and no secret, and nothing after it reads what it writes: a gate that could commit, or name
+ * the commit the signing jobs check out, would hand both to any package in the lockfile.
+ */
+function runnerGateCli(tag: string): void {
+	runnerBuildStart("cli-release.yml", tag, "--runner-gate");
+	gate();
+}
+
+/**
+ * `--runner-bump`, once the gate passed: commits the version through GitHub's API and names the
+ * commit every later job builds. Its job installs nothing and runs no third-party code, since it
+ * holds the token that may commit to main.
+ */
 function runnerBumpCli(version: string, tag: string): void {
 	const base = runnerBuildStart("cli-release.yml", tag, "--runner-bump");
 	const dryRun = flags.has("--dry-run");
-	gate();
 	const files = bumpCli(version);
 	const sha =
 		!dryRun && files.length
@@ -2544,12 +2565,17 @@ function runnerPrepareCli(version: string): void {
 	console.log(`dry run: ${CLI_CARGO} set to ${version} in this checkout only`);
 }
 
-/** `--runner-compile`, the macOS job: both slices at the fixed path, with no secret in the job. */
+/**
+ * `--runner-compile`, the macOS job: both slices at the fixed path, with no secret in the job. The
+ * shell completions are written here, from the binary, so the signing job never has to run it.
+ */
 function runnerCompileCli(version: string): void {
 	runnerPrepareCli(version);
 	run("node scripts/build-cli.ts --macos");
+	const dir = "dist-cli/macos-universal";
+	writeCompletions(join(dir, "bramble"), join(dir, "completions"));
 	mkdirSync(HANDOFF, { recursive: true });
-	execFileSync("tar", ["-cf", CLI_MACOS_HANDOFF, "-C", "dist-cli/macos-universal", "bramble"], {
+	execFileSync("tar", ["-cf", CLI_MACOS_HANDOFF, "-C", dir, "bramble", "completions"], {
 		stdio: "inherit",
 	});
 	console.log(`\n${version} compiled for both Apple slices; handed over as ${CLI_MACOS_HANDOFF}`);
@@ -2587,6 +2613,8 @@ function runnerSignCliMacos(version: string): void {
 	}
 	const archs = capture(`lipo -archs ${bin}`).split(/\s+/).sort().join(" ");
 	if (archs !== "arm64 x86_64") fail(`bramble is ${archs || "not a Mach-O"}, not universal`);
+	const shells = join(dir, "completions");
+	if (!existsSync(shells)) fail("bramble arrived without its shell completions");
 
 	const tmp = mkdtempSync(join(tmpdir(), "bramble-cli-sign-"));
 	const undo: (() => void)[] = [];
@@ -2628,16 +2656,21 @@ function runnerSignCliMacos(version: string): void {
 		for (const step of undo.reverse()) step();
 		rmSync(tmp, { recursive: true, force: true });
 	}
+	// The completions came with the binary: running it here would hand it this job's keys.
+	const env: NodeJS.ProcessEnv = {
+		...process.env,
+		SOURCE_DATE_EPOCH: capture("git log -1 --format=%ct"),
+	};
+	for (const name of secrets) delete env[name];
 	execFileSync(
 		process.execPath,
 		["scripts/cli-packages.ts", bin, "--os", "macos", "--arch", "universal"].concat([
+			"--completions",
+			shells,
 			"--out",
 			CLI_MACOS_SIGNED,
 		]),
-		{
-			env: { ...process.env, SOURCE_DATE_EPOCH: capture("git log -1 --format=%ct") },
-			stdio: "inherit",
-		},
+		{ env, stdio: "inherit" },
 	);
 }
 
@@ -2672,21 +2705,30 @@ async function runnerPublishCli(version: string, tag: string): Promise<void> {
 			.digest("hex");
 		if (!sums.includes(`${hash}  ${name}\n`)) fail(`${name} does not match SHA256SUMS`);
 	}
+	// A stage in the crate's Cargo.toml ("alpha") makes this a pre-release, titled and opened so.
+	const stage = readCliStage(readFileSync(CLI_CARGO, "utf8"));
+	const title = `Command-line app ${version}${stage ? ` (${stage})` : ""}`;
 	if (flags.has("--dry-run")) {
 		console.log(
-			`\ndry run: ${tag} would publish ${expected.length} files from ${sha.slice(0, 9)}.`,
+			`\ndry run: ${tag} would publish ${expected.length} files from ${sha.slice(0, 9)}` +
+				` as "${title}"${stage ? ", a pre-release" : ""}.`,
 		);
 		return;
 	}
 	createTag(REPO, tag, sha);
 	run(`git fetch --quiet origin refs/tags/${tag}:refs/tags/${tag}`);
+	const lead = stage
+		? `**${stage.charAt(0).toUpperCase()}${stage.slice(1)}.** The command-line app works, and ` +
+			"may still change before its first stable release."
+		: "";
 	await publish(
 		tag,
-		`Command-line app ${version}`,
+		title,
 		expected.map((f) => join(CLI_RELEASE_DIR, f)),
 		() => verifyDraft(tag, "*"),
+		{ prerelease: Boolean(stage), lead },
 	);
-	console.log(`\nreleased ${tag}.`);
+	console.log(`\nreleased ${tag}${stage ? `, a pre-release (${stage})` : ""}.`);
 }
 
 // ----- shared helpers -----
@@ -3065,14 +3107,18 @@ async function publish(
 	assets: string[],
 	// Runs against the draft, after upload and before it goes public. Failing it leaves a draft.
 	beforePublish?: () => void,
+	// A pre-release is never marked Latest; `lead` opens the notes, saying why.
+	{ prerelease = false, lead = "" }: { prerelease?: boolean; lead?: string } = {},
 ) {
-	const body = `${SUPPORT_BANNER}\n\n${await releaseNotes(tag, platform)}\n\n${pageEvidence ?? releaseEvidence(tag)}`;
+	const notes = await releaseNotes(tag, platform);
+	const opening = lead ? `${lead}\n\n` : "";
+	const body = `${SUPPORT_BANNER}\n\n${opening}${notes}\n\n${pageEvidence ?? releaseEvidence(tag)}`;
 	const notesDir = mkdtempSync(join(tmpdir(), "bramble-notes-"));
 	const notesFile = join(notesDir, "NOTES.md");
 	writeFileSync(notesFile, body);
 	try {
 		run(
-			`gh release create ${tag} --draft --notes-file ${notesFile} --title ${JSON.stringify(title)}`,
+			`gh release create ${tag} --draft${prerelease ? " --prerelease" : ""} --notes-file ${notesFile} --title ${JSON.stringify(title)}`,
 		);
 		run(`gh release upload ${tag} ${assets.join(" ")}`);
 		beforePublish?.();

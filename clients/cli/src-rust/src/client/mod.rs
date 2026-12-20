@@ -6,7 +6,7 @@ pub mod menu;
 pub mod picker;
 pub mod prompt;
 
-use std::{path::Path, process::ExitCode, time::Duration};
+use std::{borrow::Cow, io::IsTerminal, path::Path, process::ExitCode, time::Duration};
 
 use serde_json::{Map, Value};
 use tokio::{
@@ -24,6 +24,22 @@ use crate::{
 /// `english` with the error that caused it in its `{error}`.
 fn failed(english: &str, error: impl std::fmt::Display) -> String {
     tr_with(english, &[("error", &error.to_string())])
+}
+
+/// Text from the agent as a terminal may show it: every control character but a newline or a tab
+/// becomes U+FFFD. An entry's name, a device's label or a file's contents can come from someone
+/// else, and an escape sequence in one could otherwise redraw the screen, fake the symbols a
+/// pairing compares, set the window's title or, on some terminals, the clipboard.
+pub(crate) fn shown(text: &str) -> Cow<'_, str> {
+    let unsafe_char = |c: char| c.is_control() && c != '\n' && c != '\t';
+    if !text.chars().any(unsafe_char) {
+        return Cow::Borrowed(text);
+    }
+    Cow::Owned(
+        text.chars()
+            .map(|c| if unsafe_char(c) { '\u{fffd}' } else { c })
+            .collect(),
+    )
 }
 
 /// How long a freshly started agent gets to open its socket.
@@ -58,7 +74,12 @@ fn print(outcome: Outcome, json: bool) -> ExitCode {
                 }
                 println!("{}", Value::Object(out));
             } else if !text.is_empty() {
-                println!("{text}");
+                // Exactly as given into a pipe or a file, which a script reads.
+                if std::io::stdout().is_terminal() {
+                    println!("{}", shown(&text));
+                } else {
+                    println!("{text}");
+                }
             }
             ExitCode::SUCCESS
         }
@@ -69,7 +90,7 @@ fn print(outcome: Outcome, json: bool) -> ExitCode {
                 out.insert("error".into(), Value::String(error));
                 println!("{}", Value::Object(out));
             } else {
-                eprintln!("bramble: {error}");
+                eprintln!("bramble: {}", shown(&error));
             }
             ExitCode::FAILURE
         }
@@ -121,13 +142,19 @@ async fn converse(stream: UnixStream, request: &Request) -> Result<Option<Outcom
             .map_err(|e| failed(crate::en!("bad message from the agent: {error}"), e))?
         {
             ToClient::Accepted => accepted = true,
-            ToClient::Say { line } => eprintln!("{line}"),
+            ToClient::Say { line } => eprintln!("{}", shown(&line)),
             ToClient::Ping => {}
             ToClient::Ask {
                 kind,
                 prompt,
-                choices,
+                mut choices,
             } => {
+                let prompt = shown(&prompt);
+                // What is drawn; the value goes back as it came.
+                for choice in &mut choices {
+                    choice.label = shown(&choice.label).into_owned();
+                    choice.detail = shown(&choice.detail).into_owned();
+                }
                 // Blocking is fine: there is nothing else for the client to do while someone types.
                 let answer = if kind == "select" {
                     pick(&prompt, choices)
@@ -222,4 +249,22 @@ fn start_agent() -> Result<(), String> {
         .spawn()
         .map_err(|e| failed(crate::en!("starting the agent: {error}"), e))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn control_characters_never_reach_the_terminal_but_lines_and_tabs_do() {
+        assert!(matches!(
+            shown("GitHub\tme\nnext"),
+            Cow::Borrowed("GitHub\tme\nnext")
+        ));
+        // An OSC title, a carriage return over the line, a C1 CSI and DEL.
+        assert_eq!(
+            shown("a\u{1b}]0;title\u{7}b\rc\u{9b}2Jd\u{7f}"),
+            "a\u{fffd}]0;title\u{fffd}b\u{fffd}c\u{fffd}2Jd\u{fffd}"
+        );
+    }
 }

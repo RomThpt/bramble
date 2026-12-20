@@ -670,6 +670,10 @@ msgstr "Neues Master-Passwort:"
 msgid "New password (leave empty to generate one):"
 msgstr "Neues Passwort (leer lassen, um eines zu generieren):"
 
+#: clients/cli/src/ui.ts
+msgid "No answer in time, so the command stopped and the vault is locked."
+msgstr "Keine Antwort rechtzeitig erhalten, der Befehl wurde abgebrochen und der Tresor ist gesperrt."
+
 #: clients/cli/src/commands/entries.ts
 msgid "No entries in {vaultName}."
 msgstr "Keine Einträge in {vaultName}."

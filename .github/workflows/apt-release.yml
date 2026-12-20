@@ -1,12 +1,14 @@
 name: APT release
 
-# Publishes a desktop release's .debs to the APT repository (apt.bramble.sh): refills an aptly repo
-# from the live one, adds the release, signs the index with the standby key and uploads it to R2.
-# Then the same for its signed .rpms and the RPM repository (apt.bramble.sh/rpm), which dnf and
-# zypper read. The end-to-end flow is in docs/apt-releases.md.
+# Publishes a release's .debs to the APT repository (apt.bramble.sh), the desktop app's (bramble) or
+# the command-line app's (bramble-cli): refills an aptly repo from the live one, adds the release,
+# signs the index with the standby key and uploads it to R2. Then the same for its signed .rpms and
+# the RPM repository (apt.bramble.sh/rpm), which dnf and zypper read. The end-to-end flow is in
+# docs/apt-releases.md.
 #
-# - Called by desktop-release.yml once a release is published, and dispatchable by hand for a
-#   re-run (an APT step that failed is not a failed release) or a dry run.
+# - Called by desktop-release.yml and cli-release.yml once a release is published, and
+#   dispatchable by hand for a re-run (an APT step that failed is not a failed release) or a dry
+#   run.
 # - The `apt-release` environment gates the job. Its signing key and R2 credentials are released
 #   only after a required reviewer approves, and they are separate from desktop-release's so a
 #   desktop signing run never holds the key every apt install trusts.
@@ -16,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: "Desktop release tag whose .debs and .rpms to publish, e.g. 0.12.0-desktop"
+        description: "Release tag whose .debs and .rpms to publish, e.g. 0.12.0-desktop or 0.1.0-cli"
         required: true
         type: string
       dry_run:

@@ -31,6 +31,7 @@ import {
 	TAURI_LOCALES_DIR,
 	XCSTRINGS,
 } from "./i18n/locales.mjs";
+import { messageError } from "./i18n/message-syntax.mjs";
 
 const problems = [];
 const note = (m) => problems.push(m);
@@ -52,6 +53,8 @@ const decode = (raw) =>
 				.map((m) => m[0].slice(1, -1))
 				.join("")
 		: "";
+/** A .po string's escapes undone, as Lingui reads it: \\n, \\t, \\" and \\\\. */
+const unescapePo = (s) => s.replace(/\\(.)/g, (_, c) => (c === "n" ? "\n" : c === "t" ? "\t" : c));
 for (const { name: catalog, path: pathFor } of PO_CATALOGS) {
 	for (const { code } of LOCALES) {
 		const path = pathFor(code);
@@ -75,6 +78,15 @@ for (const { name: catalog, path: pathFor } of PO_CATALOGS) {
 		// never ends in a backslash, so this costs no false positives.
 		const truncated = blocks.filter((b) => b.id && /\\$/.test(b.str)).length;
 		if (truncated) note(`po[${where}]: ${truncated} string(s) cut mid-escape (avoid quotes in source copy)`);
+		// A translation Lingui can't compile (a "{#}" where a plural wants a bare "#", say) is left out
+		// of the compiled catalog, and a release build, which keeps only ids, then shows its id in
+		// place of the sentence. `lingui compile` only warns about it, so it is caught here.
+		const broken = blocks.filter((b) => b.id && b.str && messageError(unescapePo(b.str)));
+		if (broken.length)
+			note(
+				`po[${where}]: ${broken.length} string(s) Lingui can't compile, shown as their ids: ` +
+					broken.map((b) => JSON.stringify(b.str.slice(0, 70))).slice(0, 3).join(", "),
+			);
 	}
 }
 

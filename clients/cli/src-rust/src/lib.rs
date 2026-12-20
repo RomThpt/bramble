@@ -16,4 +16,10 @@ pub mod protocol;
 pub mod web;
 
 /// The TypeScript half (core included), bundled by `pnpm --filter @vault/platform-cli build`.
+/// The release stage while the command-line app is a pre-release ("alpha"), from Cargo.toml's
+/// [package.metadata.bramble]; empty once it graduates.
+pub const STAGE: &str = env!("BRAMBLE_STAGE");
+/// The version as `--version` shows it: "0.1.0 (alpha)", the bare version once there's no stage.
+pub const VERSION: &str = env!("BRAMBLE_VERSION");
+
 pub const BUNDLE: &str = include_str!(concat!(env!("OUT_DIR"), "/bramble-cli.js"));

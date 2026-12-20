@@ -5,7 +5,7 @@ mod harden;
 mod peer;
 
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     fs::{File, OpenOptions},
     future::Future,
     io::Write,
@@ -23,7 +23,7 @@ use tokio::{
         UnixListener, UnixStream,
     },
     sync::Mutex,
-    time::Instant,
+    time::{Instant, MissedTickBehavior},
 };
 
 use crate::{
@@ -38,6 +38,17 @@ use crate::{
 pub const IDLE_LOCK_KEY: &str = "cli.idleLockMinutes";
 const IDLE_LOCK_MINUTES: std::ops::RangeInclusive<u64> = 1..=1440;
 const IDLE_LOCK_FALLBACK_MINUTES: u64 = 15;
+
+/// How long a client that connected gets to send its request: it sends it at once.
+const REQUEST_WAIT: Duration = Duration::from_secs(10);
+
+/// A question's failure when nobody answered it within the idle lock, which the TypeScript half
+/// (src/ui.ts) words for the terminal in its own language.
+pub const UNANSWERED: &str = "unanswered";
+
+/// How often the wall clock is read for an idle lock that came due while the computer slept. The
+/// timers here stop during sleep, as the monotonic clock does; the wall clock runs on.
+const WALL_CLOCK_CHECK: Duration = Duration::from_secs(10);
 
 /// How long an unlocked vault stays open with nothing asked of it, and how long a locked agent
 /// waits for another command before it exits. Each can be set in the environment (seconds), for
@@ -169,41 +180,63 @@ async fn serve(
 
     let mut unlocked = false;
     let mut deadline = Instant::now() + timers.exit_when_locked;
+    // The same deadline on the wall clock, which runs on while the computer sleeps: a vault left
+    // unlocked before a night's sleep is locked before the first command after it is served.
+    let mut idle_at = SystemTime::now() + timers.exit_when_locked;
+    let mut wall_clock = tokio::time::interval(WALL_CLOCK_CHECK);
+    wall_clock.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    // Set by a question nobody answered for as long as the idle lock waits.
+    let unanswered = Rc::new(Cell::new(false));
     let mut stepping_aside = None;
     loop {
         tokio::select! {
             accepted = listener.accept() => {
                 let (stream, _) = accepted.map_err(|e| e.to_string())?;
+                if unlocked && SystemTime::now() >= idle_at {
+                    idle_lock(&engine, &host, &log).await;
+                    unlocked = false;
+                }
                 match peer::same_user(&stream) {
                     Err(e) => {
                         log.write("warn", &e);
                         continue;
                     }
-                    Ok(pid) => match serve_connection(stream, &engine, &host, &log, &own, &peer::program(pid)).await {
-                        Served::Ran(Some(now)) => unlocked = now,
-                        Served::Ran(None) => {}
-                        Served::OtherProgram(hang_up) => {
-                            stepping_aside = Some(hang_up);
-                            break;
+                    Ok(pid) => {
+                        let asking = Asking { wait: timers.idle_lock(&data_dir), unanswered: unanswered.clone() };
+                        match serve_connection(stream, &engine, &host, &log, &own, &peer::program(pid), asking).await {
+                            Served::Ran(Some(now)) => unlocked = now,
+                            Served::Ran(None) => {}
+                            Served::OtherProgram(hang_up) => {
+                                stepping_aside = Some(hang_up);
+                                break;
+                            }
                         }
-                    },
+                    }
                 }
-                deadline = Instant::now() + if unlocked { timers.idle_lock(&data_dir) } else { timers.exit_when_locked };
+                if unanswered.replace(false) && unlocked {
+                    idle_lock(&engine, &host, &log).await;
+                    unlocked = false;
+                }
+                let wait = if unlocked { timers.idle_lock(&data_dir) } else { timers.exit_when_locked };
+                deadline = Instant::now() + wait;
+                idle_at = SystemTime::now() + wait;
             }
             _ = tokio::time::sleep_until(deadline) => {
                 if !unlocked {
                     break;
                 }
-                let lock = json!({ "command": "lock", "interactive": false }).to_string();
-                *host.scope.borrow_mut() = Some(Scope { asker: Rc::new(Nobody), grants: vec![], writes: vec![] });
-                let locked = engine.call("__brambleHandle", &lock).await;
-                *host.scope.borrow_mut() = None;
-                if let Err(e) = locked {
-                    log.write("error", &format!("idle lock failed: {e}"));
-                }
-                log.write("info", "locked after the idle timeout");
+                idle_lock(&engine, &host, &log).await;
                 unlocked = false;
                 deadline = Instant::now() + timers.exit_when_locked;
+                idle_at = SystemTime::now() + timers.exit_when_locked;
+            }
+            _ = wall_clock.tick(), if unlocked => {
+                if SystemTime::now() >= idle_at {
+                    idle_lock(&engine, &host, &log).await;
+                    unlocked = false;
+                    deadline = Instant::now() + timers.exit_when_locked;
+                    idle_at = SystemTime::now() + timers.exit_when_locked;
+                }
             }
         }
     }
@@ -215,6 +248,30 @@ async fn serve(
     drop(stepping_aside);
     log.write("info", "agent stopped");
     Ok(())
+}
+
+/// The idle lock: the `lock` any terminal could send, sent by the agent itself.
+async fn idle_lock(engine: &Engine, host: &Host, log: &Rc<dyn Log>) {
+    let lock = json!({ "command": "lock", "interactive": false }).to_string();
+    *host.scope.borrow_mut() = Some(Scope {
+        asker: Rc::new(Nobody),
+        grants: vec![],
+        writes: vec![],
+    });
+    let locked = engine.call("__brambleHandle", &lock).await;
+    *host.scope.borrow_mut() = None;
+    if let Err(e) = locked {
+        log.write("error", &format!("idle lock failed: {e}"));
+    }
+    log.write("info", "locked after the idle timeout");
+}
+
+/// How long a command's question waits for its answer, which is as long as the idle lock: a
+/// question left open must not keep the vault open past it. `unanswered` is set when one didn't
+/// come, and the agent locks once the command has ended.
+struct Asking {
+    wait: Duration,
+    unanswered: Rc<Cell<bool>>,
 }
 
 /// What serving one connection came to.
@@ -255,11 +312,15 @@ async fn receive(reader: &Reader) -> Result<ToAgent, String> {
 struct SocketAsker {
     reader: Reader,
     writer: Writer,
+    wait: Duration,
+    unanswered: Rc<Cell<bool>>,
 }
 
 impl Asker for SocketAsker {
     fn ask(&self, q: Question) -> Pin<Box<dyn Future<Output = Result<String, String>>>> {
         let (reader, writer) = (self.reader.clone(), self.writer.clone());
+        let unanswered = self.unanswered.clone();
+        let until = SystemTime::now() + self.wait;
         Box::pin(async move {
             let ask = ToClient::Ask {
                 kind: q.kind,
@@ -267,7 +328,20 @@ impl Asker for SocketAsker {
                 choices: q.choices,
             };
             send(&writer, &ask).await?;
-            match receive(&reader).await? {
+            // Read in short waits, the wall clock checked between them, so time asleep counts.
+            // Cancelling a read is safe: a line half read stays buffered for the next.
+            let answer = loop {
+                let left = until.duration_since(SystemTime::now()).unwrap_or_default();
+                if left.is_zero() {
+                    unanswered.set(true);
+                    return Err(UNANSWERED.into());
+                }
+                let wait = left.min(WALL_CLOCK_CHECK);
+                if let Ok(answer) = tokio::time::timeout(wait, receive(&reader)).await {
+                    break answer?;
+                }
+            };
+            match answer {
                 ToAgent::Answer { answer } => Ok(answer),
                 ToAgent::Request(_) => Err("the client sent a request instead of an answer".into()),
             }
@@ -315,11 +389,16 @@ async fn serve_connection(
     log: &Rc<dyn Log>,
     own: &str,
     caller: &str,
+    asking: Asking,
 ) -> Served {
     let (read, write) = stream.into_split();
     let reader: Reader = Rc::new(Mutex::new(BufReader::new(read).lines()));
     let writer: Writer = Rc::new(Mutex::new(write));
-    let request: Request = match receive(&reader).await {
+    // A client that connects and says nothing holds the agent, and its idle lock, until it does.
+    let received = tokio::time::timeout(REQUEST_WAIT, receive(&reader))
+        .await
+        .unwrap_or_else(|_| Err("no request from the client".into()));
+    let request: Request = match received {
         Ok(ToAgent::Request(r)) => r,
         Ok(ToAgent::Answer { .. }) => {
             let _ = send(
@@ -359,6 +438,8 @@ async fn serve_connection(
         asker: Rc::new(SocketAsker {
             reader: reader.clone(),
             writer: writer.clone(),
+            wait: asking.wait,
+            unanswered: asking.unanswered,
         }),
         grants: request.grants.clone(),
         writes: request.writes.clone(),

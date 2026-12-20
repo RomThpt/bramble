@@ -50,6 +50,11 @@ const GROUP_KEY: &str = "Group";
 const MAX_GROUP_PATH: usize = 1024;
 /// Group levels one path reads, so unnamed groups can't make every entry walk a deep stack.
 const MAX_GROUP_LEVELS: usize = 64;
+/// How deep groups may nest, and entries (an entry's history is entries inside it: two deep). No
+/// real database comes near either; past them a crafted file would only grow the parser's stacks,
+/// a few bytes of XML for every frame, up to gigabytes within `MAX_PAYLOAD_BYTES`.
+const MAX_GROUP_NESTING: usize = 1024;
+const MAX_ENTRY_NESTING: usize = 16;
 /// The most a gzipped payload (attachments and XML together) may inflate to, as for zip imports.
 const MAX_PAYLOAD_BYTES: u64 = 200 * 1024 * 1024;
 
@@ -729,6 +734,12 @@ fn parse_inner_xml(xml: &[u8], inner_stream_key: &[u8]) -> Res<Vec<OutEntry>> {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(e)) => match e.name().as_ref() {
+                b"Group" if group_names.len() >= MAX_GROUP_NESTING => {
+                    return Err(KdbxError::Corrupt("groups nested too deep"))
+                }
+                b"Entry" if entry_stack.len() >= MAX_ENTRY_NESTING => {
+                    return Err(KdbxError::Corrupt("entries nested too deep"))
+                }
                 b"Group" => group_names.push(String::new()),
                 b"Entry" => entry_stack.push((Vec::new(), Vec::new())),
                 b"Binary" if !entry_stack.is_empty() => in_binary = true,
@@ -1275,7 +1286,9 @@ pub struct KdbxExportFile {
 /// Whole or not at all, as a backup is: every blob is checked against its recorded size, and
 /// every file's stream keyed under the VEK in the slot now, before a byte is written. The file
 /// is written beside `out` and renamed into place only once complete, so a failed export never
-/// leaves a file under the name the caller asked for.
+/// leaves a file under the name the caller asked for. `out` can be in a folder others write to
+/// (the CLI exports wherever it is told), so that file beside it is new, owner-only from the
+/// start and named so that nobody can guess it: see `create_partial`.
 #[cfg_attr(not(any(feature = "ffi", feature = "native")), allow(dead_code))]
 pub fn save_to_path(
     entries: &[SaveEntry],
@@ -1301,14 +1314,9 @@ pub fn save_to_path(
         })
         .collect::<Result<Vec<_>, _>>()?;
 
-    let name = out
-        .file_name()
-        .ok_or("export path has no file name")?
-        .to_string_lossy();
-    let temp = out.with_file_name(format!(".{name}.partial"));
+    let (temp, mut file) = create_partial(out)?;
     let written = (|| -> Result<u64, String> {
         let io = |e: std::io::Error| format!("export: {}", e.kind());
-        let mut file = std::fs::File::create(&temp).map_err(io)?;
         let mut w = Writer::new(password).map_err(|e| e.code())?;
         file.write_all(&w.take()).map_err(io)?;
         let mut refs: Vec<Vec<SaveBinary>> = vec![Vec::new(); entries.len()];
@@ -1343,16 +1351,35 @@ pub fn save_to_path(
         file.sync_all().map_err(io)?;
         file.metadata().map(|m| m.len()).map_err(io)
     })();
-    match written {
-        Ok(len) => {
-            std::fs::rename(&temp, out).map_err(|e| format!("export: {}", e.kind()))?;
-            Ok(len)
-        }
-        Err(e) => {
-            let _ = std::fs::remove_file(&temp);
-            Err(e)
-        }
+    let renamed = written.and_then(|len| {
+        std::fs::rename(&temp, out)
+            .map(|()| len)
+            .map_err(|e| format!("export: {}", e.kind()))
+    });
+    if renamed.is_err() {
+        let _ = std::fs::remove_file(&temp);
     }
+    renamed
+}
+
+/// The file `save_to_path` writes before the rename: created only if nothing is there, so a file
+/// or link someone planted under its name is refused and never written through; owner-only from
+/// the start, as the export is; named with random bytes, so nobody can plant one in its way.
+#[cfg_attr(not(any(feature = "ffi", feature = "native")), allow(dead_code))]
+fn create_partial(out: &std::path::Path) -> Result<(std::path::PathBuf, std::fs::File), String> {
+    let name = out
+        .file_name()
+        .ok_or("export path has no file name")?
+        .to_string_lossy();
+    let mut nonce = [0u8; 8];
+    getrandom::getrandom(&mut nonce).map_err(|e| format!("export: {e}"))?;
+    let temp = out.with_file_name(format!(".{name}.{:016x}.partial", u64::from_le_bytes(nonce)));
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let file = options.open(&temp).map_err(|e| format!("export: {}", e.kind()))?;
+    Ok((temp, file))
 }
 
 /// The phones' entry point: `save_to_path` with its arguments as JSON (`SaveEntry[]` and
@@ -1622,6 +1649,17 @@ mod tests {
         );
         assert_eq!(field(&entries[1], "Group"), Some("Work"));
         assert_eq!(field(&entries[2], "Group"), Some("Renamed"));
+    }
+
+    #[test]
+    fn nesting_past_any_real_database_is_refused_rather_than_held() {
+        let groups = vec!["g".to_owned(); MAX_GROUP_NESTING];
+        assert!(matches!(inner(&in_groups(&groups, &titled("t"))), Err(KdbxError::Corrupt(_))));
+        let entries = "<Entry>".repeat(MAX_ENTRY_NESTING + 1);
+        let xml = format!("<KeePassFile><Root>{entries}</Root></KeePassFile>");
+        assert!(matches!(inner(&xml), Err(KdbxError::Corrupt(_))));
+        let near = vec!["g".to_owned(); MAX_GROUP_NESTING - 2];
+        assert_eq!(titles(&inner(&in_groups(&near, &titled("t"))).unwrap()), ["t"]);
     }
 
     #[test]
@@ -2021,6 +2059,27 @@ mod export_tests {
             .iter()
             .find(|s| s.key == key)
             .map(|s| s.value.as_str())
+    }
+
+    // The CLI exports wherever it is told, /tmp included, where anyone can plant a file or a link
+    // beside the export before it starts.
+    #[cfg(unix)]
+    #[test]
+    fn save_to_path_never_writes_through_a_link_planted_beside_the_export() {
+        let dir = std::env::temp_dir().join(format!("bramble-kdbx-plant-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let victim = dir.join("victim");
+        std::fs::write(&victim, b"untouched").unwrap();
+        // Where the temp file used to be, a name anyone could work out.
+        std::os::unix::fs::symlink(&victim, dir.join(".x.kdbx.partial")).unwrap();
+        let out = dir.join("x.kdbx");
+        let entries = vec![entry(&[("Title", "GitHub", false)])];
+        save_to_path(&entries, "pw", &[], &out).unwrap();
+        assert_eq!(std::fs::read(&victim).unwrap(), b"untouched");
+        let read = open_inner(&std::fs::read(&out).unwrap(), "pw", None).unwrap();
+        assert_eq!(find(&read[0], "Title"), Some("GitHub"));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

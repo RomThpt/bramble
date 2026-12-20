@@ -10,6 +10,7 @@
 
 import type { StorageAdapter } from "@core/adapters/storage";
 import { can } from "@core/flags";
+import { withSyncGroupLock } from "@core/sync/group-lock";
 import { createSyncBus } from "@core/sync/host/bus";
 import { createEnrollmentHost } from "@core/sync/host/enrollment-host";
 import { createRosterHost } from "@core/sync/host/roster-host";
@@ -116,13 +117,18 @@ export function createCliSync(deps: {
 		return shared ? desktopDeviceLabel(os === "macos" ? "Macintosh" : os) : DEVICE_LABEL;
 	}
 
-	/** One write to a stored group at a time, as useVault's lock: the sync host waits on it. */
-	let groupWrites: Promise<unknown> = Promise.resolve();
-	const oneGroupWriteAtATime = <T>(run: () => Promise<T>): Promise<T> => {
-		const next = groupWrites.then(run, run);
-		groupWrites = next.catch(() => {});
-		return next;
-	};
+	/** One write to a stored group at a time: the lock the sync host merges peers' rosters under,
+	 * as useVault passes it, so an invite's write never undoes a removal the host just merged. */
+	const oneGroupWriteAtATime = <T>(run: () => Promise<T>): Promise<T> => withSyncGroupLock(run);
+
+	/** What an invite leaves listening, to add its device to the group once it has joined: one for
+	 * the agent, as the apps keep one (useSyncEnrollment), so a new invite replaces it and an invite
+	 * that ends drops it. Never a later device, joined to another vault, added to this one. */
+	const enrollUnsubRef: { current: (() => void) | null } = { current: null };
+	function endInvite(): void {
+		enrollUnsubRef.current?.();
+		enrollUnsubRef.current = null;
+	}
 
 	/** Enrollment for one vault, with the CLI as its host: an invite from the open vault, or a join
 	 * into a new one. */
@@ -157,6 +163,7 @@ export function createCliSync(deps: {
 			},
 			readEntriesPayload: () => session.entriesPayload(),
 			oneGroupWriteAtATime,
+			enrollUnsubRef,
 			shell,
 		});
 	}
@@ -254,6 +261,7 @@ export function createCliSync(deps: {
 		roster,
 		enrollment,
 		enrollmentFor,
+		endInvite,
 		mailbox,
 		start,
 		checkLease,

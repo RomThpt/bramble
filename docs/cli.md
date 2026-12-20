@@ -15,11 +15,13 @@ device of its own, so it works where the desktop app isn't installed.
 
 ## Goals
 
-- A standalone binary, `bramble`, for macOS, Linux and Windows.
+- A standalone binary, `bramble`, for macOS and Linux. On Windows, the Linux build in WSL, or a
+  native build, unsigned, for those who prefer it ("Windows").
 - Its own device in a sync group: create a vault, or pair with an existing one, and stay in sync.
 - Read and write the vault from the terminal and from scripts: list, search, get a field, a 2FA
   code, add, edit, delete, generate, import, export. Output for people and `--json` for scripts.
-- Signed on every platform, released on its own schedule, later in Homebrew, apt, dnf and Nix.
+- Signed on macOS and Linux, released on its own schedule, later in Homebrew, apt, dnf and Nix.
+  Windows has no signed build: WSL runs the signed Linux one.
 - Reproducible: anyone can rebuild a release from its tag and get the bytes we published, signatures
   aside, as for the other apps (docs/reproducible-builds.md).
 - The same vault format, merge rules and crypto as every other app, from the same code.
@@ -131,7 +133,8 @@ through its old name, `storage::ops`.
   error that names the flag to pass instead (`--master-password`, `--yes`). `--json` prints the
   data instead of the text.
 - The socket: `agent.sock` in the data dir, which is owner-only (0700, every file in it 0600); a
-  named pipe limited to the user on Windows (phase 4: until then the CLI runs on macOS and Linux).
+  named pipe limited to the user in the native Windows build (until it exists, Windows runs the
+  Linux build in WSL).
   The agent checks the caller's user id on every connection and logs which program asked (its
   executable and pid) to `agent.log`, by command name only, never the arguments.
 - The idle lock defaults to 15 minutes and a locked agent exits after 10 seconds;
@@ -222,8 +225,11 @@ bramble unlock [vault] [--master-password P]           the selected vault when n
   nothing is open, but the vault's name typed to confirm (or `--yes`). It removes the vault from
   this device only; other devices keep it. An open vault is locked first. Not in the desktop
   app's folder (Sharing the desktop app's vaults, below).
-- `<vault>` is a number, an id, a name (any case) or the start of a unique name. `--vault <vault>`
-  picks one for a single command without changing the selection.
+- `<vault>` is a number, an id, or the start of a unique name (any case), a whole name included:
+  `work` is ambiguous beside "Work" and "Work 2", so a script names those by number. A vault
+  shared with someone else can be renamed by them, so a script's `--vault pers` must never land
+  in a vault they renamed "pers" (security audit, 2026-12-20). `--vault <vault>` picks one for a
+  single command without changing the selection.
 - The number is the one `bramble vaults` shows (`bramble select 2`): the registry's `number`, the N of
   "Vault N", given when the vault is added and kept. Removing vault 2 leaves 1 and 3, so a number
   a script already uses never moves to another vault. A name made only of digits is reached by its
@@ -342,7 +348,8 @@ tray, the menu bar) apart from the Lingui catalogs its webview reads.
 - **The language** is `bramble config language`'s when one is chosen ("Config"), else the
   terminal's: the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set (`de_DE.UTF-8` reads as `de-DE`; `C` and `POSIX` as English), matched to a shipped
   language by core's `resolveLocale` rules ("pt" is Brazilian Portuguese, "es-419" Spanish).
-  Windows has no such variables; it gets the system's language in phase 4.
+  Native Windows has no such variables, so its build will take the system's language; in WSL
+  they are Linux's.
 - **What commands say** (results, questions, errors, the symbols' names) is in the TypeScript, as
   Lingui messages: `msg` descriptors, English inline as in core. They have a catalog of their own,
   `clients/cli/src/locales/<code>/messages.po`, beside core's in `lingui.config.ts`, so
@@ -440,6 +447,25 @@ the other's half-written temp file into place.
   sync to the app, as before: `pair` and `sync --now` say to update the app.
 - The agent's own files (socket, lock, log) go in `cli/` inside the data dir, apart from the
   desktop's. `bramble status` says which folder is in use.
+
+## Windows
+
+The documented route is WSL (the Windows Subsystem for Linux): the Linux build, installed from the
+apt or dnf repository in a WSL 2 distribution (Debian, or WSL's default Ubuntu, both past the glibc
+2.34 floor). Windows checks nothing about a Linux program, so the trust is the repository's: apt
+and dnf refuse a package whose hash the signed index doesn't name. The `.deb` or tarball from the
+release page works too, checked against `SHA256SUMS.asc`.
+
+- It is a device of its own. In WSL the CLI can't share the Windows desktop app's folder, which is
+  another operating system's files, so it pairs with the desktop app like any other device and
+  syncs with it.
+- Its folder stays on WSL's own disk (`~/.local/share/bramble-cli`). `BRAMBLE_CLI_HOME` under
+  `/mnt/c` isn't supported: that is Windows' file system seen through WSL, where the locks the
+  agent and vault writes rely on aren't guaranteed.
+- In its own folder it needs no keyring, so WSL having no Secret Service changes nothing.
+- Windows scripts reach it as `wsl bramble get …`.
+- A native `.exe` is offered unsigned for those who prefer it (Release and signing).
+- Not tried in WSL yet; nothing here is specific to it beyond the above.
 
 ## Sync
 
@@ -680,8 +706,26 @@ Tip: run this directly with `bramble get GitHub`
   `cli-release.yml` (docs/ci-releases.md, phase 5). Built: all of that, every file reproducible
   (docs/reproducible-builds.md, "Command-line app"); not yet run on GitHub. Two approvals: macOS
   signing in `cli-release`, then the RPMs and `SHA256SUMS.asc` (`scripts/sign-sums.ts`) in
-  `apt-release`. The publish job holds no signing key. Left: Windows, the apt and dnf
-  repositories, and adding `--live cli` to `verify-releases.yml` once a release exists.
+  `apt-release`. The publish job holds no signing key. A dry run passed on GitHub (2026-12-20),
+  notarization included. After publishing, `apt-release.yml` adds `bramble-cli` to the apt and
+  dnf repositories (`publish-apt.ts`/`publish-dnf.ts --release <version>-cli`), which is what makes
+  WSL's install a signed one; it first runs with the first release. Left: the native Windows build,
+  unsigned; adding `--live cli` to `verify-releases.yml` once a release exists.
+- Where third-party code runs, and where it doesn't (security audit, 2026-12-20). The gate (lint,
+  types, tests) has a job of its own with no token and no secret, and nothing after it reads what it
+  writes, so a bad package in the lockfile can neither commit nor choose the commit the signing jobs
+  check out. The bump job holds the release app's key: it installs nothing and runs GitHub's own
+  actions and `release.ts` only. The macOS build job writes the shell completions from the binary
+  and hands them over with it, so the signing job, which holds the Apple keys, never runs the
+  binary it signs.
+- **Alpha, until it graduates** (decided 2026-12-20). `stage = "alpha"` in the crate's
+  `[package.metadata.bramble]` table (`clients/cli/src-rust/Cargo.toml`) is the one switch:
+  `bramble --version` says `0.1.0 (alpha)` and the header `Bramble (alpha)` (`build.rs` reads it);
+  the GitHub release is a pre-release, never marked Latest, titled "Command-line app 0.1.0
+  (alpha)" and opened by a line saying it may still change; the `.deb` and `.rpm` summaries end in
+  "(alpha)". The version stays plain X.Y.Z: RPM versions can't hold a hyphen, and Debian would read
+  `0.1.0-alpha` as a packaging revision. It goes into the apt and dnf repositories as it is, the
+  summary saying it's an alpha. Graduating is deleting the table.
 - macOS: one universal binary (`lipo`) for macOS 11 and later, compiled at its own fixed path,
   signed with the Developer ID certificate (identifier `app.bramble.cli`), hardened runtime with
   no entitlements, notarized with `notarytool` from a zip. A bare binary has nowhere to staple the
@@ -693,14 +737,18 @@ Tip: run this directly with `bramble get GitHub`
   <file>`, with the Developer ID certificate exported from the login keychain (and its password in
   `APPLE_CERTIFICATE_PASSWORD`), the App Store Connect key from its wrapper (one YubiKey touch) and
   the signing identity from `.env.local`.
-- Windows: x64 and arm64 `.exe`, signed through `windows-sign-round.yml` (Azure Artifact
-  Signing, `installer: false`).
+- Windows: not signed. The documented route is WSL, the Linux build from the apt or dnf
+  repository ("Windows"). A native x64 and arm64 `.exe`, unsigned, for those who want it once the
+  CLI runs on Windows (the named pipe): cross-compiled in the desktop's Windows container
+  (`cargo-xwin`), reproducible with no signature to set aside. SmartScreen warns about an unsigned
+  program the first time it runs; `SHA256SUMS.asc` and the file's attestation are how to check it.
 - Linux: built in the desktop's Debian 12 image, so glibc 2.34 and later (Ubuntu 22.04, Debian 12,
   RHEL 9), which the build checks. x64 and arm64 tarballs (the binary, the licence, completions);
   `.deb` and `.rpm` packages named `bramble-cli`, completions installed, the RPMs signed
   with `rpmsign`, both in the existing repos at apt.bramble.sh (signed indexes). `SHA256SUMS`
-  signed with the same key (detached `.asc`). The `publish-apt`/`publish-dnf` scripts learn the
-  `-cli` tag. The CLI package must not ship the desktop's keyring path.
+  signed with the same key (detached `.asc`). The `publish-apt`/`publish-dnf` scripts take the
+  `-cli` tag. The CLI package doesn't ship the desktop's keyring path (two packages can't own one
+  file), so a CLI-only machine takes a rotated key by fetching `keys.asc` again.
 - Every artifact gets a GitHub build-provenance attestation (`gh attestation verify <file> -R
   bramble-sh/bramble`).
 - **Reproducible**, as the desktop's builds are (docs/reproducible-builds.md, "Desktop"), and checked
@@ -715,8 +763,8 @@ Tip: run this directly with `bramble get GitHub`
     Linux (2026-12-18): two clean builds at one path gave the same binary to the byte, and so did a
     second checkout moved to that path; built where it was, it differed, with no path left in it.
   - So Linux and Windows build in a pinned container at a fixed path, as the desktop's do, and macOS
-    at the canonical path (`scripts/canonical-path.ts`); the signatures are set aside when comparing
-    (`macho-normalize.ts`, `pe-normalize.ts`). The `.deb`, `.rpm` and tarballs take their times from
+    at the canonical path (`scripts/canonical-path.ts`); macOS's signature is set aside when
+    comparing (`macho-normalize.ts`), and the Windows build carries none. The `.deb`, `.rpm` and tarballs take their times from
     `SOURCE_DATE_EPOCH`, the commit's time (`deb-reproducible.ts`).
 
 ## Distribution (last)
@@ -724,8 +772,9 @@ Tip: run this directly with `bramble get GitHub`
 Package name `bramble-cli` everywhere, since `bramble` is the desktop app's package in apt, dnf,
 Homebrew and Nix. The command is `bramble`.
 
-- Homebrew formula `bramble-cli` (in the tap), apt and dnf (above), a Nix package (darwin too),
-  winget, and an AUR package.
+- Homebrew formula `bramble-cli` (in the tap), apt and dnf (above, which WSL uses too), a Nix
+  package (darwin too), and an AUR package. Nothing for Windows' own package managers: the native
+  build is unsigned, and WSL is the documented route.
 - No self-update; package managers update it. Maybe later: a quiet notice from
   `updates/cli/latest.json`, never `/releases/latest`.
 - Help articles at bramble.sh/docs.
@@ -768,9 +817,10 @@ through vitest.
    (`tests/mailbox.rs`); syncing in the desktop's folder as its device, one app at a time (Sharing);
    pairing with the browser extension both ways (`e2e/sync/cli-pair.spec.ts`).
 4. **Release and signing.** The release target and workflow; macOS signing and notarization,
-   Windows signing, Linux packages and signatures, attestations; reproducible builds and their
-   check; fuzzing in CI; the bytecode build without `Eval`.
-5. **Distribution.** Homebrew, apt, dnf, Nix, winget, AUR; help articles.
+   Linux packages and signatures, attestations; reproducible builds and their check; the native
+   Windows build, unsigned; fuzzing in CI; the bytecode build without `Eval`.
+5. **Distribution.** Homebrew, apt, dnf (and so WSL), Nix, AUR; help articles, Windows' WSL route
+   among them.
 
 ## Left to the builder
 

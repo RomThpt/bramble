@@ -26,6 +26,11 @@ The first command only matters for the first install: the `bramble` package ship
 and rewrites the file on every install and upgrade, which is what makes a signing key replaceable at
 all. See [The keyring, and how a key is rotated](#the-keyring-and-how-a-key-is-rotated).
 
+The command-line app is `bramble-cli` in the same repository, after the same first two commands:
+`sudo apt install bramble-cli`. On Windows that is the documented route too, in WSL (docs/cli.md,
+"Windows"). It ships no keyring, since the two packages may not own one file, so on a machine with
+only the CLI (a server, WSL) a rotated key arrives by running the first command again.
+
 ## Why a repository rather than a `.deb` on the release page
 
 A downloaded `.deb` installs once and then rots. Bramble is distributed outside any store, so
@@ -102,6 +107,9 @@ and on openSUSE:
 sudo zypper addrepo https://apt.bramble.sh/rpm/bramble.repo
 sudo zypper install bramble
 ```
+
+The command-line app is `bramble-cli` in the same repository: `sudo dnf install bramble-cli`,
+`sudo zypper install bramble-cli`.
 
 The first time, dnf asks to import each key in `keys.asc` and zypper asks to trust the key that
 signed the index; that is the user's one trust decision, in place of `rpm --import`. `curl | tee`
@@ -277,6 +285,11 @@ gpg --list-secret-keys --keyid-format=long     # expect  sec>  ed25519/...
 ```
 
 ## Releasing
+
+A release from GitHub publishes its packages through `apt-release.yml` once the release exists:
+`desktop-release.yml` with its `-desktop` tag, `cli-release.yml` with its `-cli` tag, each behind
+the `apt-release` approval. Each adds its packages beside everything already published. By hand:
+`gh workflow run apt-release.yml -f release=<tag>`. The local route, for the desktop:
 
 ```bash
 pnpm run build:linux        # container. One touch, for the updater key

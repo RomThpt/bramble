@@ -4,6 +4,7 @@
 // chunked + retried), and `translateText` for a single prose blob.
 
 import { LOCALES } from "./locales.mjs";
+import { messageError } from "./message-syntax.mjs";
 
 const DEEPSEEK_KEY = process.env.DEEPSEEK_API_KEY;
 const API_BASE = process.env.I18N_API_BASE ?? "https://api.deepseek.com";
@@ -46,7 +47,8 @@ const GUIDANCE =
 	`"locked out" means unable to open the vault, so never add a word for account. In Spanish, "vault" is "caja fuerte", never "bóveda". ` +
 	`In Italian, a label with "me" ("Remind me") is an infinitive ("Ricordarmi"), never an informal imperative ("Ricordamelo"). ` +
 	`In Bengali, an everyday verb stays Bengali ("মনে করিয়ে দিন"), never English in Bengali script ("রিমাইন্ড করুন"). ` +
-	`In German, a quotation opens with „ and closes with “, and "Remind me" is "erinnern" or "mich erinnern", never "an mich erinnern" (that is "remember me").`;
+	`In German, a quotation opens with „ and closes with “, and "Remind me" is "erinnern" or "mich erinnern", never "an mich erinnern" (that is "remember me"). ` +
+	`In an ICU plural, a bare # stands for the count: keep it exactly as #, never {#} or {count}.`;
 
 // Appended to the translation prompts: a cheap self-review pass catches the failures we
 // otherwise only detect after the fact (count/placeholder drift) or not at all (stilted
@@ -128,6 +130,11 @@ async function batchOnce(language, strings) {
 	strings.forEach((src, i) => {
 		if (placeholders(src) !== placeholders(out[i]) || icuMismatch(src, out[i])) {
 			throw new Error(`placeholder mismatch in ${JSON.stringify(out[i])}`);
+		}
+		// A message the source's compiler takes and the translation's it doesn't ("{#}" for "#"):
+		// compiled, it would drop out of the catalog and show as its id.
+		if (!messageError(src) && messageError(out[i])) {
+			throw new Error(`Lingui can't compile ${JSON.stringify(out[i])}`);
 		}
 	});
 	return out;

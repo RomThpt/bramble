@@ -22,7 +22,7 @@ use tokio_tungstenite::{
 
 type Stream = WebSocketStream<MaybeTlsStream<TcpStream>>;
 type Sink = Rc<Mutex<SplitSink<Stream, Message>>>;
-type Events = Rc<Mutex<mpsc::UnboundedReceiver<Event>>>;
+type Events = Rc<Mutex<mpsc::Receiver<Event>>>;
 
 /// What arrives on a socket, in order. A close is always the last.
 #[derive(Debug, PartialEq)]
@@ -47,6 +47,10 @@ const MAX_OPEN: usize = 16;
 
 /// A relay message is a signalling event or a forwarded sync frame; the hosted relay takes 1 MiB.
 const MAX_MESSAGE: usize = 16 * 1024 * 1024;
+
+/// Messages read ahead of JavaScript. Past them the reader waits for it to take one, and the
+/// relay waits on TCP, so a relay that sends faster than sync reads can't fill the agent's memory.
+const READ_AHEAD: usize = 8;
 
 #[derive(Default)]
 pub struct Sockets {
@@ -86,17 +90,14 @@ impl Sockets {
         .await
         .map_err(|e| e.to_string())?;
         let (sink, mut read) = stream.split();
-        let (tx, rx) = mpsc::unbounded_channel();
+        let (tx, rx) = mpsc::channel(READ_AHEAD);
         tokio::task::spawn_local(async move {
-            // Reading also writes the pongs tungstenite queues for the relay's pings.
+            // Reading also writes the pongs tungstenite queues for the relay's pings. Nobody left
+            // to take an event (the socket is gone): stop reading.
             let close = loop {
-                match read.next().await {
-                    Some(Ok(Message::Text(text))) => {
-                        let _ = tx.send(Event::Text(text.to_string()));
-                    }
-                    Some(Ok(Message::Binary(bytes))) => {
-                        let _ = tx.send(Event::Binary(bytes.to_vec()));
-                    }
+                let event = match read.next().await {
+                    Some(Ok(Message::Text(text))) => Event::Text(text.to_string()),
+                    Some(Ok(Message::Binary(bytes))) => Event::Binary(bytes.to_vec()),
                     Some(Ok(Message::Close(frame))) => {
                         break match frame {
                             Some(f) => Event::Close {
@@ -111,7 +112,7 @@ impl Sockets {
                             },
                         };
                     }
-                    Some(Ok(_)) => {}
+                    Some(Ok(_)) => continue,
                     Some(Err(e)) => {
                         break Event::Close {
                             code: 1006,
@@ -126,9 +127,12 @@ impl Sockets {
                             clean: false,
                         }
                     }
+                };
+                if tx.send(event).await.is_err() {
+                    return;
                 }
             };
-            let _ = tx.send(close);
+            let _ = tx.send(close).await;
         });
         let id = {
             let mut next = self.next_id.borrow_mut();

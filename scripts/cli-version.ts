@@ -25,3 +25,12 @@ export function withCliVersion(
 		lock: lock.replace(LOCK_VERSION, `$1${version}$3`),
 	};
 }
+
+/**
+ * The release stage while the CLI is a pre-release ("alpha"), from the crate's
+ * [package.metadata.bramble] table; "" once it graduates. The binary reads the same (build.rs).
+ */
+export function readCliStage(toml: string): string {
+	const table = /^\[package\.metadata\.bramble\]\n([^[]*)/m.exec(toml)?.[1] ?? "";
+	return /^stage = "([^"]*)"/m.exec(table)?.[1] ?? "";
+}

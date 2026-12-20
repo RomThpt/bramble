@@ -46,9 +46,17 @@ const PW = "correct horse battery staple";
 
 const id = (vault: unknown) => (vault as { id: string }).id;
 
-function setup(ui: Ui = scriptedUi(), extra: Partial<Context> = {}) {
+/** A control character other than a newline, or a direction override: what could draw over
+ * other lines on a terminal. */
+const drawsOnTerminal = (text: string) =>
+	[...text].some((c) => {
+		const n = c.codePointAt(0) ?? 0;
+		return (n < 0x20 && c !== "\n") || (n >= 0x7f && n < 0xa0) || c === "\u202e";
+	});
+
+function setup(ui: Ui = scriptedUi(), extra: Partial<Context> = {}, cryptoHere = crypto) {
 	const storage = memoryStorage();
-	const session = new VaultSession(storage, crypto);
+	const session = new VaultSession(storage, cryptoHere);
 	const ctx = (more: Partial<Context> = {}): Context => ({
 		session,
 		storage,
@@ -72,6 +80,59 @@ describe("vaults", () => {
 		await run("lock");
 		await run("unlock", {});
 		expect(told).toEqual([false, true, false]);
+	});
+
+	// A peer's edit to the vault left unlocked reloads it in the background (sync/host.ts).
+	it("keeps the selection when the open vault reloads, so a command without --vault goes where it was selected", async () => {
+		const { run, session } = setup(scriptedUi(), { password: PW });
+		await run("vault.create", { name: "Alpha" });
+		await run("vault.create", { name: "Shared" });
+		await run("select", { vault: "alpha" });
+		await session.reload();
+		expect(await run("status")).toMatchObject({
+			unlocked: { name: "Shared" },
+			selected: { name: "Alpha" },
+		});
+		await run("add", { type: "note", name: "meant for alpha" });
+		expect(await run("status")).toMatchObject({ unlocked: { name: "Alpha" } });
+		expect(session.entries().map((e) => e.name)).toEqual(["meant for alpha"]);
+	});
+
+	it("stays locked when a reload that read the entries before the lock finishes after it", async () => {
+		// The reload has its plaintexts, then waits here while the lock runs.
+		let hold: Promise<void> | undefined;
+		let reached = () => {};
+		const slow: CryptoAdapter = {
+			...crypto,
+			decryptEntries: async (items) => {
+				const out = await crypto.decryptEntries(items);
+				if (hold) {
+					reached();
+					await hold;
+				}
+				return out;
+			},
+		};
+		const { run, session } = setup(scriptedUi(), { password: PW }, slow);
+		await run("vault.create", { name: "Work" });
+		await run("add", { type: "note", name: "secret" });
+		const told: boolean[] = [];
+		session.onVaultState((locked) => told.push(locked));
+		let release = () => {};
+		hold = new Promise((r) => {
+			release = r;
+		});
+		const decrypted = new Promise<void>((r) => {
+			reached = r;
+		});
+		const reloading = session.reload();
+		await decrypted;
+		await run("lock");
+		release();
+		await reloading;
+		expect(session.open).toBeUndefined();
+		expect(await run("status")).toMatchObject({ unlocked: null });
+		expect(told).toEqual([true]);
 	});
 
 	it("creates a vault without a terminal, with its emergency code, selected and unlocked", async () => {
@@ -123,6 +184,20 @@ describe("vaults", () => {
 			unlocked: { name: "Beta" },
 			selected: { name: "Beta" },
 		});
+	});
+
+	it("calls a whole name ambiguous while another vault's name starts with it", async () => {
+		const { run } = setup(scriptedUi(), { password: PW });
+		await run("vault.create", { name: "Personal" });
+		// Shared, and renamed by someone else to what a script calls Personal by.
+		await run("vault.create", { name: "pers" });
+		await expect(run("select", { vault: "pers" })).rejects.toThrow(
+			/More than one vault matches "pers"; name it by number:\n {2}1 {2}Personal\n {2}2 {2}pers/,
+		);
+		await run("select", { vault: "persO" });
+		expect(await run("status")).toMatchObject({ selected: { name: "Personal" } });
+		await run("select", { vault: "2" });
+		expect(await run("status")).toMatchObject({ selected: { name: "pers" } });
 	});
 
 	it("numbers the vaults, keeps a removed vault's number unused, and selects by number", async () => {
@@ -594,12 +669,17 @@ describe("import and export", () => {
 });
 
 describe("pair --invite", () => {
-	/** A sync host whose invite gives a short and a full code, with these events before and after. */
-	function fakeSync(before: SyncEvent[], after: SyncEvent[]): CliSync {
+	/** A sync host whose invite gives a short and a full code, with these events before and after;
+	 * `ended` counts the invites that dropped what they left listening. */
+	function fakeSync(before: SyncEvent[], after: SyncEvent[]): CliSync & { ended: number } {
 		const bus = createSyncBus();
-		return {
+		const sync = {
+			ended: 0,
 			bus,
 			blockedBy: async () => null,
+			endInvite: () => {
+				sync.ended++;
+			},
 			enrollment: { stopEnrollInvite: async () => {}, approveEnrollment: async () => {} },
 			enrollmentFor: () => ({
 				inviteDevice: async () => {
@@ -610,7 +690,8 @@ describe("pair --invite", () => {
 					return { code: "THE-FULL-CODE", shortCode: "1234-5678-9012-3456" };
 				},
 			}),
-		} as unknown as CliSync;
+		};
+		return sync as unknown as CliSync & { ended: number };
 	}
 
 	async function invite(sync: CliSync) {
@@ -653,21 +734,44 @@ describe("pair --invite", () => {
 		expect(said.join("\n")).not.toContain("1234-5678-9012-3456");
 	});
 
-	it("ends once too many wrong codes were tried", async () => {
+	it("shows a joining device's own name on one line, with nothing in it that could draw over the symbols", async () => {
 		const { said, result } = await invite(
 			fakeSync(
 				[],
 				[
-					{ kind: "short-code-wrong-try", triesLeft: 1 },
-					{ kind: "short-code-wrong-try", triesLeft: 0 },
-					{ kind: "short-code-withdrawn" },
+					{
+						kind: "enroll-approval",
+						sas: "4821 0937 5562",
+						sasEmoji: [0, 1, 2, 3, 4, 5, 6],
+						// Up two lines, wipe them, and draw symbols of its own.
+						label: "Phone\u001b[2A\u001b[2K\n  🐶 Dog\u202e",
+					},
+					{ kind: "enrolled", entryJson: "{}" },
 				],
 			),
 		);
+		expect((await result).added).toBe("Phone [2A [2K 🐶 Dog");
+		const text = said.join("\n");
+		expect(drawsOnTerminal(text)).toBe(false);
+		expect(text).toContain("Phone [2A [2K 🐶 Dog is asking to join. It shows:");
+	});
+
+	it("ends once too many wrong codes were tried", async () => {
+		const sync = fakeSync(
+			[],
+			[
+				{ kind: "short-code-wrong-try", triesLeft: 1 },
+				{ kind: "short-code-wrong-try", triesLeft: 0 },
+				{ kind: "short-code-withdrawn" },
+			],
+		);
+		const { said, result } = await invite(sync);
 		await expect(result).rejects.toThrow(/Too many wrong codes/);
 		expect(said.filter((l) => l.startsWith("A wrong code"))).toEqual([
 			"A wrong code was tried; 1 try left.",
 		]);
+		// Nothing it left listening adds a device that joins another vault later.
+		expect(sync.ended).toBe(1);
 	});
 });
 
@@ -1023,6 +1127,36 @@ describe("sync in the desktop app's folder", () => {
 			},
 			keys: { publicKey: async () => null },
 		}) as unknown as CliSync;
+
+	it("lists each device by a name cleaned of what could draw over the other rows", async () => {
+		const sync = {
+			blockedBy: async () => null,
+			roster: {
+				storedGroup: async () => ({
+					groupKey: "k",
+					roster: {
+						devices: [
+							{ id: "a", label: "Laptop", publicKey: "mine", addedAt: 1_700_000_000_000 },
+							{
+								id: "b",
+								label: "\u001b[1A\u001b[2K* Laptop\rhidden",
+								publicKey: "theirs",
+								addedAt: 1_700_000_000_000,
+							},
+						],
+						revoked: [],
+					},
+				}),
+			},
+			keys: { publicKey: async () => "mine" },
+		} as unknown as CliSync;
+		const { ctx, run } = setup(scriptedUi(), { password: PW, sync });
+		await run("vault.create", { name: "Work" });
+		const listed = await runCommand("devices", {}, ctx());
+		expect(drawsOnTerminal(listed.text)).toBe(false);
+		expect(listed.text.split("\n")).toHaveLength(2);
+		expect(listed.text).toContain("[1A [2K* Laptop hidden");
+	});
 
 	it("leaves sync to a desktop app too old to share it, reading none of its keys", async () => {
 		const { run } = setup(scriptedUi(), { password: PW, sync: blockedSync("update-desktop") });

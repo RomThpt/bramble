@@ -96,7 +96,7 @@ msgstr "{leftSimilar, plural, one {이미 있는 항목과 유사한 항목 #개
 
 #: clients/cli/src/commands/import.ts
 msgid "{lookAlike, plural, one {# entry looks like one already in {vaultName}, in another app's shape. Add it too?} other {# entries look like ones already in {vaultName}, in another app's shape. Add them too?}}"
-msgstr "{lookAlike, plural, one {{vaultName}에 이미 있는 항목과 비슷한 항목 {#}개가 다른 앱의 형식입니다. 이 항목도 추가하시겠습니까?} other {{vaultName}에 이미 있는 항목과 비슷한 항목 {#}개가 다른 앱의 형식입니다. 이 항목들도 추가하시겠습니까?}}"
+msgstr "{lookAlike, plural, one {{vaultName}에 이미 있는 항목과 비슷한 항목 #개가 다른 앱의 형식입니다. 이 항목도 추가하시겠습니까?} other {{vaultName}에 이미 있는 항목과 비슷한 항목 #개가 다른 앱의 형식입니다. 이 항목들도 추가하시겠습니까?}}"
 
 #: clients/cli/src/commands/config.ts
 msgid "{min} to {max}"
@@ -124,11 +124,11 @@ msgstr "{n, plural, one {# SSH 키} other {# SSH 키}}"
 
 #: clients/cli/src/commands/vaults.ts
 msgid "{notKept, plural, one {# attachment in the backup wasn't kept: the command-line app doesn't store attachments.} other {# attachments in the backup weren't kept: the command-line app doesn't store attachments.}}"
-msgstr "{notKept, plural, one {백업의 첨부 파일 {#}개가 보존되지 않았습니다: 명령줄 앱은 첨부 파일을 저장하지 않습니다.} other {백업의 첨부 파일 {#}개가 보존되지 않았습니다: 명령줄 앱은 첨부 파일을 저장하지 않습니다.}}"
+msgstr "{notKept, plural, one {백업의 첨부 파일 #개가 보존되지 않았습니다: 명령줄 앱은 첨부 파일을 저장하지 않습니다.} other {백업의 첨부 파일 #개가 보존되지 않았습니다: 명령줄 앱은 첨부 파일을 저장하지 않습니다.}}"
 
 #: clients/cli/src/commands/sync.ts
 msgid "{others, plural, one {{vaultName} syncs with # other device while it's unlocked.} other {{vaultName} syncs with # other devices while it's unlocked.}}"
-msgstr "{others, plural, one {{vaultName}이(가) 잠금 해제된 동안 다른 기기 {#}대와 동기화합니다.} other {{vaultName}이(가) 잠금 해제된 동안 다른 기기 {#}대와 동기화합니다.}}"
+msgstr "{others, plural, one {{vaultName}이(가) 잠금 해제된 동안 다른 기기 #대와 동기화합니다.} other {{vaultName}이(가) 잠금 해제된 동안 다른 기기 #대와 동기화합니다.}}"
 
 #: clients/cli/src/ui.ts
 msgid "{question} needs a terminal to ask. Pass {flag} instead."
@@ -669,6 +669,10 @@ msgstr "새 마스터 비밀번호:"
 #: clients/cli/src/commands/entries.ts
 msgid "New password (leave empty to generate one):"
 msgstr "새 비밀번호(비워 두면 자동으로 생성합니다):"
+
+#: clients/cli/src/ui.ts
+msgid "No answer in time, so the command stopped and the vault is locked."
+msgstr "제시간에 응답이 없어 명령을 중단했고, 보관함이 잠겼습니다."
 
 #: clients/cli/src/commands/entries.ts
 msgid "No entries in {vaultName}."

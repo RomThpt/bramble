@@ -44,7 +44,9 @@ export async function readVaults(storage: StorageAdapter): Promise<VaultSummary[
 
 /**
  * A vault by number, by id, by name (ignoring case), or by the start of a unique name. Ambiguity
- * is an error that lists what matched, so a script never acts on a guess.
+ * is an error that lists what matched, so a script never acts on a guess. A whole name is
+ * ambiguous too while another vault's name starts with it: a script's `--vault pers` means
+ * Personal, and must not go to a shared vault someone else renamed "pers".
  */
 export function findVault(vaults: VaultSummary[], query: string): VaultSummary {
 	const byNumber = /^\d+$/.test(query.trim())
@@ -54,9 +56,7 @@ export function findVault(vaults: VaultSummary[], query: string): VaultSummary {
 	const byId = vaults.find((v) => v.id === query);
 	if (byId) return byId;
 	const q = query.trim().toLowerCase();
-	const exact = vaults.filter((v) => v.name.toLowerCase() === q);
-	const matches =
-		exact.length > 0 ? exact : vaults.filter((v) => v.name.toLowerCase().startsWith(q));
+	const matches = vaults.filter((v) => v.name.toLowerCase().startsWith(q));
 	if (matches.length === 1) return matches[0] as VaultSummary;
 	if (matches.length === 0) throw new CliError(msg`No vault called "${query}" on this device.`);
 	const list = matches.map((v) => `  ${v.number}  ${v.name}`).join("\n");

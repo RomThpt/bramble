@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Add a desktop release's signed RPMs to the RPM repository (apt.bramble.sh/rpm), sign its index,
+// Add a release's signed RPMs to the RPM repository (apt.bramble.sh/rpm), sign its index,
 // and publish it to R2. dnf and zypper read it through clients/desktop/rpm/bramble.repo.
 //
 // Usage:
 //   pnpm run publish:dnf --release 0.26.0-desktop   that GitHub release's RPMs
+//   pnpm run publish:dnf --release 0.1.0-cli        the command-line app's (bramble-cli)
 //   pnpm run publish:dnf                             dist-linux/rpm/*.rpm, signed by sign-rpm.ts
 //   pnpm run publish:dnf --dry-run                   everything except the upload
 //
@@ -31,6 +32,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
+import { REPOSITORY_RELEASE } from "./apt-index.ts";
 import { primaryPackages, repomdData } from "./dnf-index.ts";
 import { importEnvGpgKey } from "./gpg-env-key.ts";
 import { BUCKET, LIVE, purgeEdge, RCLONE, rcloneEnv } from "./r2.ts";
@@ -85,7 +87,8 @@ execFileSync("rpmkeys", ["--dbpath", rpmdb, "--import", keyring]);
 // Exactly that release's packages: the directory is cleared first, so an .rpm left over from a
 // local build of some other version cannot ride along into the index.
 if (release) {
-	if (!release.endsWith("-desktop")) fail("--release takes a desktop tag, e.g. 0.9.0-desktop");
+	if (!REPOSITORY_RELEASE.test(release))
+		fail("--release takes a desktop or cli tag, e.g. 0.9.0-desktop or 0.1.0-cli");
 	rmSync(RPMS, { recursive: true, force: true });
 	mkdirSync(RPMS, { recursive: true });
 	execFileSync(
@@ -178,7 +181,7 @@ for (const name of readdirSync(PACKAGES)) {
 	if (check.status !== 0 || !hasGoodSignature(check.stdout))
 		fail(
 			`${name} is not signed by a key in ${basename(keyring)}:\n${check.stdout}${check.stderr}` +
-				"A --local release ships its RPMs unsigned; publish a release built by desktop-release.yml.",
+				"A --local release ships its RPMs unsigned; publish one built by desktop-release.yml or cli-release.yml.",
 		);
 }
 

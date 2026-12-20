@@ -77,6 +77,24 @@ fn granted<'a>(host: &Host, path: &'a str, how: Use) -> Result<&'a Path, String>
     }
 }
 
+/// The granted file, opened once and checked as opened: a regular file and its size, or an error.
+/// Every read goes through here, so the path can't be swapped between a check and the read for a
+/// FIFO, whose open would block the agent's only thread (hence O_NONBLOCK, which a regular file
+/// ignores), or for a link to a device that never ends.
+fn open_regular(path: &Path) -> Result<(File, u64), String> {
+    let mut options = OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::custom_flags(&mut options, libc::O_NONBLOCK);
+    let at = |e: std::io::Error| format!("{}: {e}", path.display());
+    let file = options.open(path).map_err(at)?;
+    let meta = file.metadata().map_err(at)?;
+    if !meta.is_file() {
+        return Err(format!("{} isn't a file", path.display()));
+    }
+    Ok((file, meta.len()))
+}
+
 fn refuse_existing(path: &Path, replace: bool) -> Result<(), String> {
     if !replace && path.exists() {
         return Err(format!("{} already exists", path.display()));
@@ -85,24 +103,13 @@ fn refuse_existing(path: &Path, replace: bool) -> Result<(), String> {
 }
 
 /// Written beside `path` and renamed into place once whole, owner-only from the start, so a
-/// failed write never leaves a part of a file under the name asked for.
+/// failed write never leaves a part of a file under the name asked for. The file beside it is a
+/// new one nobody could have planted (`vault_store::create_beside`).
 fn write_atomic(path: &Path, bytes: &[u8], replace: bool) -> Result<(), String> {
     refuse_existing(path, replace)?;
-    let name = path
-        .file_name()
-        .ok_or_else(|| format!("{} has no file name", path.display()))?
-        .to_string_lossy();
-    let temp = path.with_file_name(format!(".{name}.{}.partial", std::process::id()));
     let io = |e: std::io::Error| format!("{}: {e}", path.display());
-    let mut options = OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    let written = (|| {
-        let mut file = options.open(&temp)?;
-        file.write_all(bytes)?;
-        file.sync_all()
-    })();
+    let (temp, mut file) = vault_store::create_beside(path).map_err(io)?;
+    let written = file.write_all(bytes).and_then(|()| file.sync_all());
     let renamed = written.and_then(|()| {
         refuse_existing(path, replace).map_err(std::io::Error::other)?;
         std::fs::rename(&temp, path)
@@ -116,12 +123,9 @@ fn write_atomic(path: &Path, bytes: &[u8], replace: bool) -> Result<(), String> 
 pub fn dispatch(host: &Host, name: &str, raw: Value, bytes: Option<Vec<u8>>) -> CmdResult {
     match name {
         "stat" => {
-            let path = granted(host, &args::<PathArg>(raw)?.path, Use::Read)?.to_path_buf();
-            let meta = std::fs::metadata(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-            if !meta.is_file() {
-                return Err(format!("{} isn't a file", path.display()));
-            }
-            Ok(Reply::Json(json!({ "size": meta.len() })))
+            let a: PathArg = args(raw)?;
+            let (_, size) = open_regular(granted(host, &a.path, Use::Read)?)?;
+            Ok(Reply::Json(json!({ "size": size })))
         }
         "exists" => {
             let path = granted(host, &args::<PathArg>(raw)?.path, Use::Either)?.to_path_buf();
@@ -130,7 +134,7 @@ pub fn dispatch(host: &Host, name: &str, raw: Value, bytes: Option<Vec<u8>>) -> 
         "read" => {
             let a: ReadArgs = args(raw)?;
             let path = granted(host, &a.path, Use::Read)?;
-            let mut file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
+            let (mut file, _) = open_regular(path)?;
             file.seek(SeekFrom::Start(a.offset))
                 .map_err(|e| e.to_string())?;
             let mut out = Vec::new();
@@ -152,15 +156,20 @@ pub fn dispatch(host: &Host, name: &str, raw: Value, bytes: Option<Vec<u8>>) -> 
             let a: OpenKdbx = args(raw)?;
             let path = granted(host, &a.path, Use::Read)?;
             let read = |p: &Path| -> Result<Zeroizing<Vec<u8>>, String> {
-                let size = std::fs::metadata(p)
-                    .map_err(|e| format!("{}: {e}", p.display()))?
-                    .len();
+                let over = || format!("{} is over 50 MB", p.display());
+                let (file, size) = open_regular(p)?;
                 if size > MAX_KDBX {
-                    return Err(format!("{} is over 50 MB", p.display()));
+                    return Err(over());
                 }
-                std::fs::read(p)
-                    .map(Zeroizing::new)
-                    .map_err(|e| format!("{}: {e}", p.display()))
+                // Sized up front, so the bytes are never copied to a larger buffer and left behind.
+                let mut out = Zeroizing::new(Vec::with_capacity(size as usize));
+                file.take(MAX_KDBX + 1)
+                    .read_to_end(&mut out)
+                    .map_err(|e| format!("{}: {e}", p.display()))?;
+                if out.len() as u64 > MAX_KDBX {
+                    return Err(over());
+                }
+                Ok(out)
             };
             let file = read(path)?;
             let key = match &a.key_file {
@@ -242,6 +251,31 @@ mod tests {
         *host.scope.borrow_mut() = None;
         assert!(dispatch(&host, "stat", json!({ "path": path }), None).is_err());
     }
+    // Granted as a file, swapped after the command checked it: a FIFO would block the agent's
+    // only thread at open, and /dev/zero would be read until memory ran out.
+    #[cfg(unix)]
+    #[test]
+    fn a_granted_path_that_is_no_longer_a_file_is_refused_without_reading_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let fifo = dir.path().join("import.kdbx");
+        let c = std::ffi::CString::new(fifo.to_string_lossy().as_bytes()).unwrap();
+        assert_eq!(unsafe { libc::mkfifo(c.as_ptr(), 0o600) }, 0);
+        let zero = dir.path().join("backup.bramble");
+        std::os::unix::fs::symlink("/dev/zero", &zero).unwrap();
+        let host = scoped(vec![fifo.clone(), zero.clone()], vec![]);
+        for path in [&fifo, &zero] {
+            let path = path.to_string_lossy();
+            for (name, args) in [
+                ("stat", json!({ "path": path })),
+                ("read", json!({ "path": path, "offset": 0, "length": 8 })),
+                ("open_kdbx", json!({ "path": path, "password": "pw" })),
+            ] {
+                let refused = dispatch(&host, name, args, None).unwrap_err();
+                assert!(refused.contains("isn't a file"), "{name}: {refused}");
+            }
+        }
+    }
+
     fn scoped(reads: Vec<std::path::PathBuf>, writes: Vec<std::path::PathBuf>) -> Host {
         let host = Host::new(std::env::temp_dir());
         *host.scope.borrow_mut() = Some(Scope {

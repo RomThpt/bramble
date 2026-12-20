@@ -2,7 +2,13 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { indexHashes, packageFiles, publishArgs } from "./apt-index.ts";
+import {
+	indexHashes,
+	packageFiles,
+	poolPath,
+	publishArgs,
+	REPOSITORY_RELEASE,
+} from "./apt-index.ts";
 
 const PACKAGES = `Package: bramble
 Version: 0.9.0
@@ -85,5 +91,27 @@ describe("publishArgs", () => {
 			"-gpg-key=KEY",
 			"stable",
 		]);
+	});
+});
+
+describe("poolPath", () => {
+	it("files each package under its own name, as the live index does", () => {
+		assert.equal(
+			poolPath("Bramble_0.29.0_arm64.deb"),
+			"pool/main/b/bramble/Bramble_0.29.0_arm64.deb",
+		);
+		assert.equal(
+			poolPath("bramble-cli_0.1.0_amd64.deb"),
+			"pool/main/b/bramble-cli/bramble-cli_0.1.0_amd64.deb",
+		);
+	});
+});
+
+describe("REPOSITORY_RELEASE", () => {
+	it("takes the desktop's and the command-line app's releases, nothing else", () => {
+		assert.ok(REPOSITORY_RELEASE.test("0.29.0-desktop"));
+		assert.ok(REPOSITORY_RELEASE.test("0.1.0-cli"));
+		assert.ok(!REPOSITORY_RELEASE.test("0.42.0-android"));
+		assert.ok(!REPOSITORY_RELEASE.test("0.1.0-cli-rc"));
 	});
 });

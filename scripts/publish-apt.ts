@@ -4,10 +4,12 @@
 // Usage:
 //   pnpm run publish:apt                          add dist-linux/deb/*.deb, sign, upload
 //   pnpm run publish:apt --release 0.9.0-desktop  the same, with that GitHub release's .debs
+//   pnpm run publish:apt --release 0.1.0-cli      the command-line app's (bramble-cli)
 //   pnpm run publish:apt --dry-run                do everything except the upload
 //
-// --release is for a desktop release cut from GitHub (docs/ci-releases.md), which builds the
-// packages on runners: this machine then has none, and the release is where they are.
+// --release is for a release cut from GitHub (docs/ci-releases.md), the desktop app's or the
+// command-line app's, which builds the packages on runners: this machine then has none, and the
+// release is where they are. Each adds its packages beside everything already published.
 //
 // This runs on the HOST, not in the Linux build container, and that split is not arbitrary: the
 // repository's GPG key lives on a YubiKey, and Docker Desktop on macOS cannot pass a USB device
@@ -36,7 +38,15 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { indexHashes, packageFiles, publishArgs, REPO, SUITE } from "./apt-index.ts";
+import {
+	indexHashes,
+	packageFiles,
+	poolPath,
+	publishArgs,
+	REPO,
+	REPOSITORY_RELEASE,
+	SUITE,
+} from "./apt-index.ts";
 import { importEnvGpgKey } from "./gpg-env-key.ts";
 import { BUCKET, LIVE, purgeEdge, RCLONE, rcloneEnv } from "./r2.ts";
 import { notifyYubiKeyTouch } from "./yubikey-notify.ts";
@@ -105,7 +115,8 @@ const passphraseFile = importEnvGpgKey(gpgKey);
 // Exactly that release's packages: the directory is cleared first, so a .deb left over from a
 // local build of some other version cannot ride along into the index.
 if (release) {
-	if (!release.endsWith("-desktop")) fail(`--release takes a desktop tag, e.g. 0.9.0-desktop`);
+	if (!REPOSITORY_RELEASE.test(release))
+		fail("--release takes a desktop or cli tag, e.g. 0.9.0-desktop or 0.1.0-cli");
 	rmSync(DEBS, { recursive: true, force: true });
 	mkdirSync(DEBS, { recursive: true });
 	execFileSync(
@@ -313,7 +324,7 @@ for (const file of ["keys.asc", "bramble.sources"]) {
 	});
 }
 
-await purgeEdge(packages.map((deb) => `https://apt.bramble.sh/pool/main/b/bramble/${deb}`));
+await purgeEdge(packages.map((deb) => `https://apt.bramble.sh/${poolPath(deb)}`));
 
 console.log("\ndone. Verify with:");
 console.log("  curl -fsSL https://apt.bramble.sh/dists/stable/InRelease | gpg --verify -");

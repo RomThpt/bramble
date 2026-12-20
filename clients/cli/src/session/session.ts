@@ -68,6 +68,9 @@ export class WrongPasswordError extends CliError {
 
 export class VaultSession {
 	#open: Open | undefined;
+	/** Moved on by every lock and every open. An open still reading when it moves drops what it
+	 * read, so a reload a peer's merge started can't reopen a vault just locked or removed. */
+	#generation = 0;
 	#stateListeners = new Set<(locked: boolean) => void>();
 	/** Each vault's clock, one per vault, so sync's enrollment and this session's edits share it. */
 	#clocks = new Map<string, Promise<HybridClock>>();
@@ -191,13 +194,15 @@ export class VaultSession {
 		return true;
 	}
 
-	/** Reads the open vault again: another process (the desktop app) wrote it since. */
+	/** Reads the open vault again: another process (the desktop app) wrote it since. It stays
+	 * open, not selected: a merge into a vault left unlocked mustn't undo `select`. */
 	async reload(): Promise<void> {
 		const open = this.#open;
-		if (open) await this.#opened(open.vault);
+		if (open) await this.#opened(open.vault, { select: false });
 	}
 
 	async lock(): Promise<void> {
+		this.#generation++;
 		const was = this.#open;
 		this.#open = undefined;
 		await this.crypto.lock();
@@ -364,13 +369,18 @@ export class VaultSession {
 		return this.#summary(vaultId);
 	}
 
-	async #opened(vault: VaultSummary): Promise<void> {
+	/** Opens `vault` here; an unlock, a create or a restore also selects it (docs/cli.md). */
+	async #opened(vault: VaultSummary, { select = true } = {}): Promise<void> {
+		const generation = ++this.#generation;
+		const superseded = () => generation !== this.#generation;
 		const { storage, readDecodedBlob } = this.#reader(vault.id);
 		const clock = await this.#clock(vault.id);
 		const opened = await openEntries(
 			{ crypto: this.crypto, storage, readDecodedBlob, clock: async () => clock },
 			vault.id,
+			superseded,
 		);
+		if (superseded()) return;
 		if (!opened) throw new CliError(msg`The vault didn't open.`);
 		const base = vaultEntriesFromPayload(opened.payload ?? emptyEntriesPayload(), opened.decrypted);
 		const mutations = createEntryMutations({
@@ -385,7 +395,7 @@ export class VaultSession {
 		const was = this.#open?.vault.id;
 		this.#open = { vault, state: { ...base, diskSeen: opened.diskSeen }, mutations, attachments };
 		if (was !== vault.id) this.#tell(false);
-		await selectVault(this.storage, vault.id);
+		if (select) await selectVault(this.storage, vault.id);
 	}
 }
 

@@ -83,7 +83,7 @@ pub(crate) mod ops {
     use vault_crypto::SealedFileBlob;
 
     use super::{BlobEntry, CmdResult, KdbxFile};
-    use crate::storage::ops::{restrict_dir, restrict_file, validate_vault_id};
+    use crate::storage::ops::{create_beside, restrict_dir, restrict_file, validate_vault_id};
 
     const STAGING: &str = ".staging-";
     /// A blob arriving from a mailbox, until its hash is checked. See `Landing`.
@@ -742,16 +742,19 @@ pub(crate) mod ops {
     }
 
     /// Copy a KeePass export written here to `dest`, beside it first and renamed into place, so
-    /// the chosen path never holds half a database.
+    /// the chosen path never holds half a database. The file beside it is a new one, owner-only,
+    /// that nobody could have planted (`create_beside`): the folder the user picked may be one
+    /// that others write to.
     pub fn export_kdbx(cache: &Path, src: &Path, dest: &Path) -> CmdResult<()> {
         let src = kdbx_file(cache, src)?;
-        let name = dest
-            .file_name()
-            .ok_or("export path has no file name")?
-            .to_string_lossy();
-        let temp = dest.with_file_name(format!(".{name}.partial"));
-        let copied =
-            io(fs::copy(&src, &temp), "export").and_then(|_| io(fs::rename(&temp, dest), "export"));
+        let (temp, mut file) = io(create_beside(dest), "export")?;
+        let copied = io(
+            fs::File::open(&src)
+                .and_then(|mut from| std::io::copy(&mut from, &mut file))
+                .and_then(|_| file.sync_all())
+                .and_then(|()| fs::rename(&temp, dest)),
+            "export",
+        );
         if copied.is_err() {
             let _ = fs::remove_file(&temp);
         }
@@ -1635,7 +1638,10 @@ mod tests {
 
         let dest = dir.path().join("chosen.kdbx");
         ops::export_kdbx(cache.path(), &path, &dest).unwrap();
-        assert!(!dir.path().join(".chosen.kdbx.partial").exists());
+        let partial = fs::read_dir(dir.path())
+            .unwrap()
+            .any(|e| e.unwrap().file_name().to_string_lossy().ends_with(".partial"));
+        assert!(!partial);
         let unpacked = dir.path().join("unpacked");
         let opened = vault_crypto::open_kdbx4(
             fs::read(&dest).unwrap(),

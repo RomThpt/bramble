@@ -97,10 +97,16 @@ pub fn at(t: f64) -> (u8, u8, u8) {
 pub const TAGLINE: &str = crate::en!("The password manager you own.");
 
 /// "Bramble" in bold, in the gradient's first shade, then the tagline running through the rest of
-/// it to Old rose, one shade per character: `vp`'s header, in our pink.
+/// it to Old rose, one shade per character: `vp`'s header, in our pink. A pre-release's stage
+/// ("alpha") follows the name, so the header itself says so.
 pub fn banner(palette: Palette) -> String {
     let word = "Bramble";
-    let rest = format!(" - {}", crate::i18n::tr(TAGLINE));
+    let stage = if crate::STAGE.is_empty() {
+        String::new()
+    } else {
+        format!(" ({})", crate::STAGE)
+    };
+    let rest = format!("{stage} - {}", crate::i18n::tr(TAGLINE));
     if palette == Palette::None {
         return format!("{word}{rest}");
     }
@@ -160,13 +166,15 @@ mod tests {
 
     #[test]
     fn the_banner_is_plain_without_colour_and_runs_the_gradient_with_it() {
-        assert_eq!(
-            banner(Palette::None),
-            "Bramble - The password manager you own."
-        );
+        let plain = if crate::STAGE.is_empty() {
+            "Bramble - The password manager you own.".to_owned()
+        } else {
+            format!("Bramble ({}) - The password manager you own.", crate::STAGE)
+        };
+        assert_eq!(banner(Palette::None), plain);
         let colored = banner(Palette::TrueColor);
         let shades = colored.matches("38;2;").count();
-        assert_eq!(shades, "Bramble - The password manager you own.".len());
+        assert_eq!(shades, plain.len());
         // The name in the first shade, the line ending in Old rose.
         assert!(
             colored.starts_with("\u{1b}[38;2;206;100;137m"),

@@ -670,6 +670,10 @@ msgstr "Nova senha mestra:"
 msgid "New password (leave empty to generate one):"
 msgstr "Nova senha (deixe vazio para gerar uma):"
 
+#: clients/cli/src/ui.ts
+msgid "No answer in time, so the command stopped and the vault is locked."
+msgstr "Nenhuma resposta em tempo hábil, então o comando foi interrompido e o cofre está bloqueado."
+
 #: clients/cli/src/commands/entries.ts
 msgid "No entries in {vaultName}."
 msgstr "Nenhuma entrada em {vaultName}."

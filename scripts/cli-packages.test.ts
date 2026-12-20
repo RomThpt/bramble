@@ -7,7 +7,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { gunzipSync } from "node:zlib";
-import { debControl, gzip, packageNames, type TarEntry, ustar } from "./cli-packages.ts";
+import {
+	completions,
+	debControl,
+	gzip,
+	packageNames,
+	readCompletions,
+	rpmSpec,
+	type TarEntry,
+	ustar,
+	writeCompletions,
+} from "./cli-packages.ts";
 
 const EPOCH = 1_797_000_000;
 const ENTRIES: TarEntry[] = [
@@ -70,6 +80,16 @@ describe("gzip", () => {
 });
 
 describe("debControl", () => {
+	it("says a pre-release's stage in its summary, and nothing once it graduates", () => {
+		assert.match(
+			debControl("1.2.3", "arm64", "alpha"),
+			/^Description: .+ on the command line \(alpha\)$/m,
+		);
+		assert.match(debControl("1.2.3", "arm64"), /^Description: .+ on the command line$/m);
+		assert.match(rpmSpec("1.2.3", "alpha"), /^Summary: .+ on the command line \(alpha\)$/m);
+		assert.match(rpmSpec("1.2.3"), /^Summary: .+ on the command line$/m);
+	});
+
 	it("names the package bramble-cli, with the glibc floor the build holds it to", () => {
 		const control = debControl("1.2.3", "arm64");
 		assert.match(control, /^Package: bramble-cli$/m);
@@ -91,5 +111,24 @@ describe("packageNames", () => {
 		assert.deepEqual(packageNames("1.2.3", "macos", "universal"), {
 			tarball: "bramble-cli_1.2.3_macos_universal.tar.gz",
 		});
+	});
+});
+
+describe("completions", () => {
+	it("are read back from a folder as the binary printed them, without running anything", () => {
+		const dir = mkdtempSync(join(tmpdir(), "cli-packages-test-"));
+		try {
+			const bin = join(dir, "bramble");
+			writeFileSync(bin, '#!/bin/sh\necho "completions for $2"\n', { mode: 0o755 });
+			writeCompletions(bin, join(dir, "shells"));
+			rmSync(bin);
+			const read = readCompletions(join(dir, "shells"));
+			assert.equal(read.bash.toString(), "completions for bash\n");
+			assert.equal(read.zsh.toString(), "completions for zsh\n");
+			assert.equal(read.fish.toString(), "completions for fish\n");
+			assert.throws(() => completions(bin));
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
 	});
 });

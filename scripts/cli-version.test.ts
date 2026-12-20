@@ -3,7 +3,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { CLI_CARGO, CLI_LOCK, readCliVersion, withCliVersion } from "./cli-version.ts";
+import {
+	CLI_CARGO,
+	CLI_LOCK,
+	readCliStage,
+	readCliVersion,
+	withCliVersion,
+} from "./cli-version.ts";
 
 const TOML = `[package]
 name = "bramble-cli"
@@ -53,5 +59,22 @@ describe("cli version", () => {
 		const bumped = withCliVersion(toml, readFileSync(CLI_LOCK, "utf8"), "9.9.9");
 		assert.equal(readCliVersion(bumped.toml), "9.9.9");
 		assert.match(bumped.lock, /name = "bramble-cli"\nversion = "9\.9\.9"/);
+	});
+});
+
+describe("cli stage", () => {
+	it("reads the stage from its own table, and none when there is no table", () => {
+		assert.equal(readCliStage(`${TOML}\n[package.metadata.bramble]\nstage = "alpha"\n`), "alpha");
+		assert.equal(readCliStage(TOML), "");
+		assert.equal(readCliStage('[package.metadata.other]\nstage = "beta"\n'), "");
+	});
+
+	it("finds the real one, which a bump leaves alone", () => {
+		const toml = readFileSync(CLI_CARGO, "utf8");
+		const stage = readCliStage(toml);
+		assert.equal(
+			readCliStage(withCliVersion(toml, readFileSync(CLI_LOCK, "utf8"), "9.9.9").toml),
+			stage,
+		);
 	});
 });

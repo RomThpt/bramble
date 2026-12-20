@@ -670,6 +670,10 @@ msgstr "নতুন মাস্টার পাসওয়ার্ড:"
 msgid "New password (leave empty to generate one):"
 msgstr "নতুন পাসওয়ার্ড (তৈরি করতে খালি রাখুন):"
 
+#: clients/cli/src/ui.ts
+msgid "No answer in time, so the command stopped and the vault is locked."
+msgstr "সময়মতো উত্তর আসেনি, তাই কমান্ডটি থেমে গেছে এবং ভল্ট লক হয়ে গেছে।"
+
 #: clients/cli/src/commands/entries.ts
 msgid "No entries in {vaultName}."
 msgstr "{vaultName}-এ কোনো এন্ট্রি নেই।"

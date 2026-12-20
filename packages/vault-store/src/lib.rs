@@ -24,8 +24,10 @@ pub type CmdResult<T> = Result<T, String>;
 pub mod credentials;
 
 use std::{
-    collections::HashMap,
+    collections::{hash_map::RandomState, HashMap},
     fs::{self, File, OpenOptions},
+    hash::{BuildHasher, Hasher},
+    io::Write,
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicU64, Ordering},
@@ -510,8 +512,39 @@ pub fn remove_meta(root: &Path, key: &str) -> CmdResult<()> {
     write_meta(root, meta)
 }
 
+/// A new file beside `path`, to write whole before renaming it onto `path`: created only if
+/// nothing is there, so a file or link planted under its name is refused and never written
+/// through, owner-only from the start, and named so that nobody can guess it. For a path someone
+/// else may write beside, as a folder the user picked to export into.
+pub fn create_beside(path: &Path) -> std::io::Result<(PathBuf, File)> {
+    let name = path
+        .file_name()
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidInput, "no file name"))?
+        .to_string_lossy();
+    // RandomState is keyed from the OS's randomness: a name nobody can predict, with no crate.
+    let nonce = RandomState::new().build_hasher().finish();
+    let temp = path.with_file_name(format!(".{name}.{nonce:016x}.partial"));
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let file = options.open(&temp)?;
+    Ok((temp, file))
+}
+
+/// `bytes` at `path`, a file the user chose, replacing what is there: written whole beside it
+/// (`create_beside`) and renamed into place, so it is never readable under the umask, never half
+/// written, and never written into a file or through a link that someone else left there.
 pub fn export_bytes(path: &Path, bytes: &[u8]) -> CmdResult<()> {
-    io(fs::write(path, bytes), "export bytes")
+    let (temp, mut file) = io(create_beside(path), "export bytes")?;
+    let written = file
+        .write_all(bytes)
+        .and_then(|()| file.sync_all())
+        .and_then(|()| fs::rename(&temp, path));
+    if written.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    io(written, "export bytes")
 }
 
 #[cfg(test)]
@@ -855,6 +888,48 @@ mod tests {
         let out = d.path().join("export.bramble");
         ops::export_bytes(&out, b"encrypted").unwrap();
         assert_eq!(fs::read(&out).unwrap(), b"encrypted");
+        assert_eq!(
+            fs::read_dir(d.path()).unwrap().count(),
+            1,
+            "no temp file left"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn export_is_owner_only_and_replaces_a_link_without_writing_through_it() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = root();
+        let elsewhere = d.path().join("elsewhere");
+        fs::write(&elsewhere, b"someone's file").unwrap();
+        let out = d.path().join("bramble-emergency-code.txt");
+        std::os::unix::fs::symlink(&elsewhere, &out).unwrap();
+        ops::export_bytes(&out, b"code").unwrap();
+        assert_eq!(fs::read(&elsewhere).unwrap(), b"someone's file");
+        assert!(!fs::symlink_metadata(&out).unwrap().file_type().is_symlink());
+        assert_eq!(fs::read(&out).unwrap(), b"code");
+        let mode = fs::metadata(&out).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+    }
+
+    #[test]
+    fn create_beside_gives_each_call_a_new_hidden_file() {
+        let d = root();
+        let out = d.path().join("x.kdbx");
+        let (first, _) = ops::create_beside(&out).unwrap();
+        let (second, _) = ops::create_beside(&out).unwrap();
+        assert_ne!(first, second, "each call gets a name of its own");
+        let name = first.file_name().unwrap().to_string_lossy().into_owned();
+        assert!(
+            name.starts_with(".x.kdbx.") && name.ends_with(".partial"),
+            "{name}"
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(&first).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600);
+        }
     }
 
     #[test]

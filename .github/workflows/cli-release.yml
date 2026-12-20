@@ -3,7 +3,11 @@ name: CLI release
 # and Linux as one release. Every build is reproducible (docs/reproducible-builds.md,
 # "Command-line app"), and `node scripts/verify-release.ts <version>-cli` checks one.
 #
-# - **bump** runs the gate and commits the version through GitHub's API.
+# - **gate** runs lint, types and tests with every dependency's code and no token or secret, and
+#   nothing after it reads what it writes.
+# - **bump** commits the version through GitHub's API and names the commit every later job builds.
+#   It holds the token that may commit to main, so it installs nothing and runs first-party actions
+#   and release.ts only.
 # - **linux**, on native amd64 and arm64 runners, and **macos** build with no secret anywhere near
 #   them: every crate's build script and proc macro runs in these jobs. Linux builds the binary and
 #   its tarball, .deb and .rpm in the desktop's Debian image (scripts/build-cli.ts); macOS compiles
@@ -14,6 +18,8 @@ name: CLI release
 #   SHA256SUMS over every file and signs it (SHA256SUMS.asc), each checked against the keyring
 #   Bramble ships.
 # - **publish** holds no signing key: it attests every file's provenance, tags, and publishes.
+# - **apt** adds the packages to the APT and RPM repositories through apt-release.yml, approved in
+#   `apt-release` again. On Windows this is the route too: the Linux build in WSL (docs/cli.md).
 #
 # `pnpm run release cli <version>` dispatches this and watches it. A dry run commits, tags and
 # publishes nothing, but does everything else, a real notarization and both signatures included.
@@ -71,15 +77,13 @@ jobs:
       contents: read
     uses: ./.github/workflows/release-tested.yml
 
-  bump:
-    name: Gate and bump
+  gate:
+    name: Gate
     needs: tested
     runs-on: ubuntu-24.04
     permissions:
-      contents: write # the bump commit
+      contents: read
     timeout-minutes: 45
-    outputs:
-      sha: ${{ steps.bump.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -112,6 +116,32 @@ jobs:
       - name: Install JS deps
         run: pnpm install --frozen-lockfile
 
+      - name: Gate
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/release.ts cli "$VERSION" --runner-gate
+
+  bump:
+    name: Bump
+    needs: gate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # the bump commit
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.bump.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
       # The ruleset on main refuses GITHUB_TOKEN; the release app is on its bypass list with
       # contents:write and nothing else. docs/ci-releases.md.
       - name: Token that may commit to main
@@ -121,7 +151,7 @@ jobs:
           app-id: ${{ secrets.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
-      - name: Gate and bump
+      - name: Bump
         id: bump
         env:
           VERSION: ${{ inputs.version }}
@@ -441,3 +471,17 @@ jobs:
           flags=(--runner-publish)
           if [ "$DRY_RUN" = "true" ]; then flags+=(--dry-run); fi
           node scripts/release.ts cli "$VERSION" "${flags[@]}"
+
+  # The APT and RPM repositories, once the release they point at exists: their own workflow and
+  # environment, as for the desktop. A failure here leaves a complete release that
+  # `gh workflow run apt-release.yml -f release=<version>-cli` finishes.
+  apt:
+    name: APT and RPM repositories
+    needs: publish
+    if: ${{ !inputs.dry_run && needs.publish.result == 'success' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/apt-release.yml
+    with:
+      release: ${{ inputs.version }}-cli
+    secrets: inherit

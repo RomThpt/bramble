@@ -52,3 +52,18 @@ export function publishArgs(opts: {
 		? ["publish", "update", ...signing, SUITE]
 		: ["publish", "repo", ...signing, REPO];
 }
+
+/** The releases whose packages the repositories carry: the desktop app's and the command-line app's. */
+export const REPOSITORY_RELEASE = /^\d+\.\d+\.\d+-(desktop|cli)$/;
+
+/**
+ * Where aptly puts a .deb in the pool: under the first letter of its package name, then the name,
+ * keeping the file's own name. The package name is the file name's first field, lowercased: the
+ * desktop's `Bramble_0.29.0_arm64.deb` is package `bramble`, the CLI's `bramble-cli_…` is
+ * `bramble-cli`.
+ */
+export function poolPath(deb: string): string {
+	const name = deb.split("_")[0]?.toLowerCase() ?? "";
+	if (!name) throw new Error(`${deb} has no package name`);
+	return `pool/main/${name[0]}/${name}/${deb}`;
+}

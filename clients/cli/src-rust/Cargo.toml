@@ -11,6 +11,12 @@ publish = false
 name = "bramble"
 path = "src/main.rs"
 
+# While a stage is set, the command-line app is a pre-release: `--version` and the header say so,
+# its GitHub release is a pre-release, and its packages' descriptions say so. The version stays
+# plain X.Y.Z (RPM versions can't hold a hyphen). Removed when it graduates (docs/cli.md).
+[package.metadata.bramble]
+stage = "alpha"
+
 [dependencies]
 # The same crypto core every app uses, linked natively as the desktop app does. See docs/cli.md.
 vault-crypto = { path = "../../../packages/core-rust", default-features = false, features = ["native"] }
