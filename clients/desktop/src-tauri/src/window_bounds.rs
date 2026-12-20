@@ -215,12 +215,57 @@ fn resize(window: &WebviewWindow, vault_shown: bool) {
         config.min_height.unwrap_or(0.0),
     );
     let fitted = fit(here, min, &screens(app));
+    #[cfg(target_os = "macos")]
+    if animate(window, here, fitted) {
+        return;
+    }
     let _ = window.set_size(LogicalSize::new(fitted.width, fitted.height));
     if let (Some(x), Some(y)) = (fitted.x, fitted.y) {
         if (Some(x), Some(y)) != (here.x, here.y) {
             let _ = window.set_position(LogicalPosition::new(x, y));
         }
     }
+}
+
+/// How long the resize on lock and unlock takes on macOS: enough to read as the window growing,
+/// short enough not to hold up the vault. AppKit's own window animation (`animate: YES`) takes
+/// 0.2 s per 150 points of change, so about half a second from 660x700 to 1000x850.
+#[cfg(target_os = "macos")]
+const RESIZE_SECONDS: f64 = 0.15;
+
+/// Animate from `from` to `to` (logical, top-left placed) rather than jump. The other platforms
+/// have no window animation to ask for, and stepping the size by hand looks worse than the jump.
+#[cfg(target_os = "macos")]
+fn animate(window: &WebviewWindow, from: Bounds, to: Bounds) -> bool {
+    use objc2_app_kit::{NSAnimatablePropertyContainer, NSAnimationContext, NSWindow};
+    use objc2_foundation::{NSPoint, NSRect, NSSize};
+
+    let target = window.clone();
+    window
+        .run_on_main_thread(move || {
+            let Ok(ptr) = target.ns_window() else { return };
+            // SAFETY: the live NSWindow behind this handle, on the main thread.
+            let ns_window = unsafe { &*ptr.cast::<NSWindow>() };
+            let now = ns_window.frame();
+            let size = ns_window
+                .frameRectForContentRect(NSRect::new(
+                    NSPoint::new(0.0, 0.0),
+                    NSSize::new(to.width, to.height),
+                ))
+                .size;
+            let moved = |t: Option<f64>, f: Option<f64>| t.zip(f).map_or(0.0, |(t, f)| t - f);
+            // AppKit counts y up from the bottom of the screen; Bounds count down from the top.
+            let top = now.origin.y + now.size.height - moved(to.y, from.y);
+            let frame = NSRect::new(
+                NSPoint::new(now.origin.x + moved(to.x, from.x), top - size.height),
+                size,
+            );
+            NSAnimationContext::beginGrouping();
+            NSAnimationContext::currentContext().setDuration(RESIZE_SECONDS);
+            ns_window.animator().setFrame_display(frame, true);
+            NSAnimationContext::endGrouping();
+        })
+        .is_ok()
 }
 
 /// Remember where the window is now. Not while minimised or full screen, where its size says
