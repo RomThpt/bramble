@@ -123,7 +123,8 @@ export function GeneralSection() {
 							<p className="text-xs text-muted-foreground">{t`Color`}</p>
 							<VaultColorPicker
 								value={parseVaultColor(currentVault.color)}
-								onChange={(c) => c && void setVaultColor(c)}
+								onChange={(c) => void setVaultColor(c)}
+								withDefault
 							/>
 						</div>
 					</>

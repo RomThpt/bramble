@@ -113,13 +113,14 @@ export function useRenameVault(): (name: string) => Promise<void> {
 	);
 }
 
-/** Recolour the open vault on every device; synced first, as with a rename. */
-export function useSetVaultColor(): (color: VaultColor) => Promise<void> {
+/** Recolour the open vault on every device; synced first, as with a rename. Undefined is Bramble's own. */
+export function useSetVaultColor(): (color: VaultColor | undefined) => Promise<void> {
 	const synced = useSyncedSettings();
 	const { recolor } = useVaultRegistry();
 	return useCallback(
-		async (color: VaultColor) => {
-			if (synced.ready) await synced.set(VAULT_COLOR_KEY, color);
+		async (color: VaultColor | undefined) => {
+			// Cleared, not deleted: with no record at all, another vault's sync would hand one out.
+			if (synced.ready) await synced.set(VAULT_COLOR_KEY, color ?? null);
 			await recolor(color);
 		},
 		[synced, recolor],

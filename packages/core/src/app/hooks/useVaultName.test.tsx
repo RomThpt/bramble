@@ -197,6 +197,17 @@ describe("useSetVaultColor", () => {
 		await set?.("teal");
 		expect(h.calls).toEqual([`set:${VAULT_COLOR_KEY}=teal`, "recolor:teal"]);
 	});
+
+	it("clears the synced colour for Bramble's own, rather than deleting it", async () => {
+		let set: ((c: undefined) => Promise<void>) | undefined;
+		function Grab() {
+			set = useSetVaultColor();
+			return null;
+		}
+		mount(access({}), <Grab />);
+		await set?.(undefined);
+		expect(h.calls).toEqual([`set:${VAULT_COLOR_KEY}=null`, "recolor:undefined"]);
+	});
 });
 
 describe("useRenameVault", () => {
