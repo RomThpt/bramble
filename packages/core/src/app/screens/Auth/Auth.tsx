@@ -4,6 +4,7 @@ import {
 	ChevronDown,
 	ExternalLink,
 	KeyRound,
+	LifeBuoy,
 	Lock as LockIcon,
 	Plus,
 } from "lucide-react";
@@ -25,10 +26,8 @@ import { CryptoErrorText } from "../../components/CryptoErrorText";
 import { KeyStatusLine } from "../../components/KeyStatusLine";
 import { SshAgentRequestLine } from "../../components/SshAgentRequests";
 import { Button } from "../../components/ui/button";
-import { FIELD_BOX } from "../../components/ui/field-outline";
 import { Kbd } from "../../components/ui/kbd";
 import { PasswordField } from "../../components/ui/password-field";
-import { cn } from "../../components/ui/utils";
 import { VaultColorPicker } from "../../components/VaultColorPicker";
 import { pendingFirstColor, setPendingFirstColor } from "../../first-vault-color";
 import { usePopOut } from "../../hooks/usePopOut";
@@ -779,24 +778,16 @@ export function Auth() {
 									<p className="text-xs text-muted-foreground">
 										<Trans>Enter your emergency code. Older copies call it a recovery code.</Trans>
 									</p>
-									<input
-										type="text"
+									<PasswordField
+										label={t`Emergency code`}
+										startAdornment={<LifeBuoy className="w-4 h-4" />}
 										autoFocus
 										value={recoveryCode}
 										onChange={(e) => setRecoveryCode(e.target.value)}
-										placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"
-										autoCapitalize="characters"
-										autoComplete="off"
-										spellCheck={false}
-										aria-label={t`Emergency code`}
 										disabled={busy}
-										className={cn(FIELD_BOX, "font-mono")}
+										className="font-mono"
+										error={recoveryError ? <CryptoErrorText message={recoveryError} /> : undefined}
 									/>
-									{recoveryError && (
-										<p className="text-xs text-destructive">
-											<CryptoErrorText message={recoveryError} />
-										</p>
-									)}
 									<Button
 										type="submit"
 										variant="primary"

@@ -28,6 +28,7 @@ test("a recovery-code unlock leads to setting a new master password", async ({
 		await popup.getByRole("button", { name: "Unlock with emergency code" }).click();
 		// Saved copies made before the rename call it a recovery code.
 		await expect(popup.getByText(/Older copies call it a recovery code/)).toBeVisible();
+		await expect(popup.getByLabel("Emergency code")).toHaveAttribute("type", "password");
 		await popup.getByLabel("Emergency code").fill(code);
 		await popup.getByRole("button", { name: "Unlock", exact: true }).click();
 		await expectUnlocked(popup);
