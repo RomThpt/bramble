@@ -639,7 +639,7 @@ msgstr "Un nuovo indirizzo richiede che le credenziali vengano inserite nuovamen
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "A new vault alongside your others, with its own master password."
-msgstr "Un nuovo vault accanto agli altri, con la propria password principale."
+msgstr "Una nuova cassaforte accanto alle altre, con la sua password principale."
 
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 #~ msgid "A one-time backup code that unlocks your vault if you're locked out."
@@ -760,7 +760,7 @@ msgstr "Aggiunga una chiave al di fuori di Bramble Desktop prima di poter disatt
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "Add a key under Tap to unlock before you can turn off the master password."
-msgstr "Aggiungere una chiave nella sezione Toccare per sbloccare prima di poter disattivare la password principale."
+msgstr "Aggiunga una chiave nella sezione Toccare per sbloccare prima di poter disattivare la password principale."
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Add a new login"
@@ -1167,7 +1167,7 @@ msgstr "Chiedere prima di ogni utilizzo"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Ask for {brand} as soon as the unlock screen appears."
-msgstr "Richiede {brand} non appena appare la schermata di sblocco."
+msgstr "Richiedere {brand} appena appare la schermata di sblocco."
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #~ msgid "Ask for {name} as soon as the unlock screen appears, with no tap."
@@ -1332,7 +1332,7 @@ msgstr "Backup pianificato"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Backs up when you unlock this vault"
-msgstr "Backup allo sblocco di questo archivio"
+msgstr "Eseguire il backup allo sblocco di questa cassaforte"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Backup folder (optional)"
@@ -2016,7 +2016,7 @@ msgstr "Confermare password"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Confirm PIN"
-msgstr "Confermare PIN"
+msgstr "Confermare il PIN"
 
 #: packages/core/src/app/screens/Settings/components/DeleteVaultSection.tsx
 #~ msgid "Confirm with security key"
@@ -2640,7 +2640,7 @@ msgstr "Cifre"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "Disable master password"
-msgstr "Disattivare password principale"
+msgstr "Disattivare la password principale"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "Disable master password?"
@@ -2790,7 +2790,7 @@ msgstr "Elemento duplicato"
 
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 msgid "Each has its own master password."
-msgstr "Ognuno ha la propria password principale."
+msgstr "Ognuna ha la sua password principale."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Each vault has its own backup destinations."
@@ -3516,7 +3516,7 @@ msgstr "Importa {0} elementi"
 
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Import & backup"
-msgstr "Importa e backup"
+msgstr "Importazione e backup"
 
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Import a backup"
@@ -4625,7 +4625,7 @@ msgstr "Off: Bramble non offre mai questa chiave né firma con essa."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "Off. You unlock by tapping a key."
-msgstr "Disattivato. Si sblocca toccando una chiave."
+msgstr "Disattivata. Lo sblocco avviene toccando una chiave."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 #~ msgid "Off. You unlock with a security key."
@@ -4708,7 +4708,7 @@ msgstr "Solo questo dispositivo"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Only your Apple Watch can unlock."
-msgstr "Solo il suo Apple Watch può sbloccare."
+msgstr "Solo il suo Apple Watch può eseguire lo sblocco."
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Only your fingerprint or face can unlock. Adding or removing one turns this off."
@@ -4906,7 +4906,7 @@ msgstr "Abbinare di nuovo"
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "Pairing again failed and nothing was changed. Unlock and try again."
-msgstr "La nuova associazione non è riuscita e non è stato modificato nulla. Sblocchi e riprovi."
+msgstr "Il nuovo abbinamento non è riuscito e non è stato modificato nulla. Sblocchi e riprovi."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
@@ -5144,7 +5144,7 @@ msgstr "Inserisca la sua password principale"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Plug your key in, then enter its PIN."
-msgstr "Inserisca la chiave, quindi digiti il PIN."
+msgstr "Colleghi la chiave, quindi inserisca il suo PIN."
 
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Point your camera at the code on your other device"
@@ -5408,7 +5408,7 @@ msgstr "Rimuovere URL"
 
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Removed on another device, but kept here as your only way in. Turn on a master password to remove it."
-msgstr "Rimossa su un altro dispositivo, ma conservata qui come unico modo di accesso. Attivare una password principale per rimuoverla."
+msgstr "Rimossa su un altro dispositivo, ma conservata qui come unico modo di accesso. Attivi una password principale per rimuoverla."
 
 #. placeholder {0}: tags.length - 1
 #: packages/core/src/app/entry-modes/tags.tsx
@@ -5717,7 +5717,7 @@ msgstr "Salvare allegato"
 
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 msgid "Save it somewhere safe and offline now. It's the only way back in if you're locked out."
-msgstr "Lo salvi ora in un luogo sicuro e offline. È l'unico modo per rientrare se non riesce più ad accedere."
+msgstr "Lo salvi subito in un luogo sicuro e offline. È l'unico modo per accedere di nuovo se resta bloccato fuori."
 
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 #~ msgid "Save it to"
@@ -6660,7 +6660,7 @@ msgstr "Quel codice contiene un errore di battitura. Lo confronti con quello sul
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "That code is for {name}, whose key was changed on another device. Open {name}, then choose Pair again in Settings > Sync > Devices, under Advanced."
-msgstr "Quel codice è per {name}, la cui chiave è stata modificata su un altro dispositivo. Apra {name}, quindi selezioni Associare di nuovo in Impostazioni > Sincronizzazione > Dispositivi, alla voce Avanzate."
+msgstr "Quel codice è per {name}, la cui chiave è stata modificata su un altro dispositivo. Apra {name}, quindi scelga Abbinare di nuovo in Impostazioni > Sincronizzazione > Dispositivi, in Avanzate."
 
 #: packages/core/src/hooks/useVault.tsx
 #~ msgid "That code is for {name}, whose key was changed on another device. Open {name}, then choose Pair again in Settings > Sync."
@@ -7182,7 +7182,7 @@ msgstr "Questo dispositivo non considera attendibile il certificato della casell
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "This device has left sync. To bring another device back, add it here from Device sync, then choose Pair again on it."
-msgstr "Questo dispositivo è uscito dalla sincronizzazione. Per riportare un altro dispositivo, lo aggiunga qui da Sincronizzazione dispositivi, quindi scelga Associare di nuovo su di esso."
+msgstr "Questo dispositivo è uscito dalla sincronizzazione. Per riportare un altro dispositivo, lo aggiunga qui da Sincronizzazione dispositivi, quindi scelga Abbinare di nuovo su quel dispositivo."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "This device is already in that sync group."
@@ -7190,7 +7190,7 @@ msgstr "Questo dispositivo è già presente in quel gruppo di sincronizzazione."
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "This device leaves sync. Pair your other devices again afterwards."
-msgstr "Questo dispositivo lascia la sincronizzazione. Poi associ di nuovo gli altri dispositivi."
+msgstr "Questo dispositivo lascia la sincronizzazione. Poi abbini di nuovo gli altri dispositivi."
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #~ msgid "This device leaves sync. Pair your other devices again from Device sync: what they changed meanwhile comes along. A lost device stays out."
@@ -7466,7 +7466,7 @@ msgstr "Attivare/disattivare la scorciatoia di Accesso rapido"
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Toggle unlock on open"
-msgstr "Attivare/disattivare lo sblocco all'apertura"
+msgstr "Attivare o disattivare lo sblocco all'apertura"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Too many failed attempts. Unlock your device with its passcode first, or use your master password."
@@ -7594,7 +7594,7 @@ msgstr "Attivarlo qui"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Turn on master password"
-msgstr "Attivare password principale"
+msgstr "Attivare la password principale"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Turn one on in Security first."
@@ -7663,7 +7663,7 @@ msgstr "Sblocco all'apertura"
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "Unlock the vault before adding a key."
-msgstr "Sbloccare la cassaforte prima di aggiungere una chiave."
+msgstr "Sblocchi la cassaforte prima di aggiungere una chiave."
 
 #: packages/core/src/hooks/useVault.tsx
 #~ msgid "Unlock the vault before adding a security key."
@@ -7671,11 +7671,11 @@ msgstr "Sbloccare la cassaforte prima di aggiungere una chiave."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "Unlock the vault before changing the master password."
-msgstr "Sbloccare il vault prima di modificare la password principale."
+msgstr "Sblocchi la cassaforte prima di modificare la password principale."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "Unlock the vault before disabling the master password."
-msgstr "Sbloccare il vault prima di disabilitare la password principale."
+msgstr "Sblocchi la cassaforte prima di disattivare la password principale."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "Unlock the vault before enabling biometric unlock."
@@ -7691,15 +7691,15 @@ msgstr "Sblocchi la cassaforte prima di generare un codice di emergenza."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "Unlock the vault before pairing it again."
-msgstr "Sblocchi la cassaforte prima di associarla di nuovo."
+msgstr "Sblocchi la cassaforte prima di abbinarla di nuovo."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "Unlock the vault before rotating."
-msgstr "Sblocchi il Vault prima di ruotare."
+msgstr "Sblocchi la cassaforte prima di eseguire la rotazione."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "Unlock the vault before setting a master password."
-msgstr "Sbloccare il vault prima di impostare una password principale."
+msgstr "Sblocchi la cassaforte prima di impostare una password principale."
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Unlock to finish copying."
@@ -7715,7 +7715,7 @@ msgstr "Sbloccare la cassaforte"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Unlock with Apple Watch"
-msgstr "Sblocca con Apple Watch"
+msgstr "Sbloccare con Apple Watch"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Unlock with biometrics"
@@ -7744,7 +7744,7 @@ msgstr "Sblocchi una volta con una delle sue chiavi su questo dispositivo prima 
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Unlock with Optic ID"
-msgstr "Sblocca con Optic ID"
+msgstr "Sbloccare con Optic ID"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Unlock with passcode"
@@ -7768,7 +7768,7 @@ msgstr "Sbloccare con Touch ID o Apple Watch"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Unlock with Windows Hello"
-msgstr "Sblocca con Windows Hello"
+msgstr "Sbloccare con Windows Hello"
 
 #: packages/core/src/app/screens/Import/components/UnlockGate.tsx
 msgid "Unlock your vault to import into it"
@@ -7776,7 +7776,7 @@ msgstr "Sblocchi la sua cassaforte per importare i dati"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Unlock your vault using {brand}"
-msgstr "Sblocchi la sua cassaforte utilizzando {brand}"
+msgstr "Sblocchi la sua cassaforte con {brand}"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #~ msgid "Unlock your vault using {brand}, instead of your master password."
@@ -8353,7 +8353,7 @@ msgstr "Ha utilizzato il suo codice di emergenza. Ora può reimpostarlo."
 
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 msgid "You won't be able to see this code again."
-msgstr "Non sarà più possibile visualizzare questo codice."
+msgstr "Non potrà più vedere questo codice."
 
 #: packages/core/src/app/components/ReauthField.tsx
 msgid "You'll confirm it's you with one of your keys first."
@@ -8490,7 +8490,7 @@ msgstr "La sua immagine"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Your iPhone asks for your key's PIN and a tap, twice."
-msgstr "L'iPhone chiede il PIN della chiave e un tocco, due volte."
+msgstr "L'iPhone richiede il PIN della sua chiave e un tocco, due volte."
 
 #: packages/core/src/app/hooks/useSecurityKeyPin.tsx
 msgid "Your key didn't answer in time. Try again."
@@ -8539,7 +8539,7 @@ msgstr "L’altro dispositivo sta mostrando gli stessi simboli. Confermi lì sol
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "Your other devices still use the old master password. Change it there too."
-msgstr "Gli altri dispositivi utilizzano ancora la vecchia password principale. Cambiarla anche lì."
+msgstr "I suoi altri dispositivi utilizzano ancora la vecchia password principale. La modifichi anche lì."
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #~ msgid "Your other devices stop being able to read this vault. They all share the key being replaced, so each one has to be paired again from Device sync."
