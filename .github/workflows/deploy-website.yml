@@ -19,7 +19,7 @@ on:
   # A release switches help text that was waiting for it: the build reads which release tags
   # contain each gated commit (website/README.md, "Text that waits for a release").
   workflow_run:
-    workflows: [Desktop release, Chrome release, Firefox release, Android release, iOS TestFlight]
+    workflows: [Desktop release, Chrome release, Firefox release, Android release, iOS TestFlight, CLI release]
     types: [completed]
   workflow_dispatch:
 
