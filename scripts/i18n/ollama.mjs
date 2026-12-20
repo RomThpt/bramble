@@ -45,7 +45,8 @@ const GUIDANCE =
 	`%d, %@, %lld, %1$s and similar). Never translate brand or standard terms (Bramble, ` +
 	`Face ID, Touch ID, Optic ID, AES-256-GCM, KeePass, TOTP). A vault has no user account: ` +
 	`"locked out" means unable to open the vault, so never add a word for account. In Spanish, "vault" is "caja fuerte", never "bóveda". ` +
-	`In Italian, a label with "me" ("Remind me") is an infinitive ("Ricordarmi"), never an informal imperative ("Ricordamelo"). ` +
+	`In Italian, a label with "me" ("Remind me") is an infinitive ("Ricordarmi"), never an informal imperative ("Ricordamelo"); ` +
+	`a sentence addressing the reader uses Lei, its possessive in lowercase ("ciò che non indica", "il suo dispositivo"), never the plural voi ("indicate", "vostro"). ` +
 	`In Bengali, an everyday verb stays Bengali ("মনে করিয়ে দিন"), never English in Bengali script ("রিমাইন্ড করুন"). ` +
 	`In German, a quotation opens with „ and closes with “, and "Remind me" is "erinnern" or "mich erinnern", never "an mich erinnern" (that is "remember me"). ` +
 	`In an ICU plural, a bare # stands for the count: keep it exactly as #, never {#} or {count}.`;
