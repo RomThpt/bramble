@@ -519,6 +519,14 @@ async function preview(tags: string[]): Promise<void> {
 	console.log("then `pnpm --dir ../bramble-website dev`, and delete the copy after.");
 }
 
+/**
+ * The email as Buttondown should store it: marked as Markdown. Unmarked, Buttondown can take it for
+ * its rich editor's HTML, which runs the headings, list and links together into one paragraph.
+ */
+export function buttondownBody(markdown: string): string {
+	return `<!-- buttondown-editor-mode: plaintext -->${markdown}`;
+}
+
 async function publish(file: string): Promise<void> {
 	const email = JSON.parse(readFileSync(file, "utf8")) as {
 		subject: string;
@@ -547,7 +555,7 @@ async function publish(file: string): Promise<void> {
 		method: "POST",
 		body: JSON.stringify({
 			subject: email.subject,
-			body: email.body,
+			body: buttondownBody(email.body),
 			status: "draft",
 			metadata: { bramble_release_tags: email.tags },
 		}),

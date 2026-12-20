@@ -6,6 +6,7 @@ import {
 	batch,
 	blockingEmail,
 	blogPost,
+	buttondownBody,
 	type Email,
 	fallbackMerge,
 	type Intent,
@@ -282,6 +283,15 @@ describe("blogPost", () => {
 				"pubDate: 2026-11-11\n" +
 				'releases: ["0.18.0-desktop","1.39.0-chromium","0.30.0-android"]\n' +
 				"---\n\n## General updates\n\n- G.\n",
+		);
+	});
+});
+
+describe("buttondownBody", () => {
+	it("marks the email as Markdown, which Buttondown would take for its rich editor's HTML", () => {
+		assert.equal(
+			buttondownBody("## General updates\n\n- G.\n"),
+			"<!-- buttondown-editor-mode: plaintext -->## General updates\n\n- G.\n",
 		);
 	});
 });
