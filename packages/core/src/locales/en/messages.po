@@ -2161,7 +2161,6 @@ msgstr "Controls which URLs this entry will offer credentials for."
 
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
-#: packages/core/src/app/screens/Settings/components/SupportSection.tsx
 msgid "Copied"
 msgstr "Copied"
 
@@ -2221,8 +2220,8 @@ msgid "Copy 2FA codes when filling"
 msgstr "Copy 2FA codes when filling"
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
-msgid "Copy address"
-msgstr "Copy address"
+#~ msgid "Copy address"
+#~ msgstr "Copy address"
 
 #. placeholder {0}: codes.indexOf(code) + 1
 #: packages/core/src/app/entry-modes/custom-fields.tsx
@@ -2693,12 +2692,13 @@ msgid "Dog"
 msgstr "Dog"
 
 #: packages/core/src/app/components/SupportCard.tsx
+#: packages/core/src/app/screens/Settings/components/SupportSection.tsx
 msgid "Donate"
 msgstr "Donate"
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
-msgid "Donate on Ko-fi"
-msgstr "Donate on Ko-fi"
+#~ msgid "Donate on Ko-fi"
+#~ msgstr "Donate on Ko-fi"
 
 #: packages/core/src/app/components/ui/file-password-dialog.tsx
 #: packages/core/src/app/entry-modes/DetailField.tsx
@@ -5243,7 +5243,6 @@ msgstr "public key"
 msgid "Public key"
 msgstr "Public key"
 
-#: packages/core/src/app/screens/Settings/components/SupportSection.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "QR code"
 msgstr "QR code"
@@ -6469,6 +6468,7 @@ msgid "Support"
 msgstr "Support"
 
 #: packages/core/src/app/components/SupportCard.tsx
+#: packages/core/src/app/screens/Settings/components/SupportSection.tsx
 msgid "Support Bramble"
 msgstr "Support Bramble"
 

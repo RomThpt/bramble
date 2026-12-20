@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import type { SupportAsk } from "../hooks/useSupportAsk";
 import { Button, buttonClasses } from "./ui/button";
 
-/** The every-two-weeks donation ask, styled like WhatsNewCard. See docs/support-ask.md. */
+/** The every-90-days donation ask, styled like WhatsNewCard. See docs/support-ask.md. */
 export function SupportCard({ ask }: { ask: SupportAsk }) {
 	const { t } = useLingui();
 	const { onShown } = ask;

@@ -47,12 +47,14 @@ async function mount(target: Target, store = new Map<string, unknown>()) {
 const reminder = () => screen.queryByRole("button", { name: "Remind me every 90 days" });
 
 describe("SupportSection", () => {
-	it("offers Ko-fi and the reminder's switch, on by default", async () => {
+	it("links Donate to bramble.sh/donate, with the reminder's switch on by default", async () => {
 		await mount("chromium");
-		const kofi = screen.getByRole("link", { name: /Donate on Ko-fi/ });
-		expect(kofi.getAttribute("href")).toBe("https://ko-fi.com/bramble_sh");
-		expect(kofi.getAttribute("target")).toBe("_blank");
+		const donate = screen.getByRole("link", { name: /Donate/ });
+		expect(donate.getAttribute("href")).toBe("https://bramble.sh/donate");
+		expect(donate.getAttribute("target")).toBe("_blank");
 		expect(reminder()?.getAttribute("aria-pressed")).toBe("true");
+		expect(screen.queryByText("Monero")).toBeNull();
+		expect(screen.queryByRole("button", { name: /Copy address/ })).toBeNull();
 	});
 
 	it("turns the reminder off on this device", async () => {
@@ -63,10 +65,10 @@ describe("SupportSection", () => {
 		expect(reminder()?.getAttribute("aria-pressed")).toBe("false");
 	});
 
-	it("has neither on iOS, which never asks", async () => {
+	it("is not there on iOS, where App Review refuses an external tip link", async () => {
 		await mount("ios");
-		expect(screen.queryByRole("link", { name: /Ko-fi/ })).toBeNull();
+		expect(screen.queryByText("Support")).toBeNull();
+		expect(screen.queryByRole("link")).toBeNull();
 		expect(reminder()).toBeNull();
-		expect(screen.getByText("Monero")).toBeTruthy();
 	});
 });

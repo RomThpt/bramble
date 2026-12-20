@@ -7,7 +7,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Days between asks, whether the last one was dismissed or answered with Donate. */
 export const SUPPORT_ASK = { everyDays: 90 };
 
-export const KOFI_URL = "https://ko-fi.com/bramble_sh";
 const DONATE = "https://bramble.sh/donate";
 
 /**

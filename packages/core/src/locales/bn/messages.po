@@ -2149,7 +2149,6 @@ msgstr "এই এন্ট্রি কোন কোন URL-এ লগইনে
 
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
-#: packages/core/src/app/screens/Settings/components/SupportSection.tsx
 msgid "Copied"
 msgstr "কপি হয়েছে"
 
@@ -2209,8 +2208,8 @@ msgid "Copy 2FA codes when filling"
 msgstr "ফিল করার সময় 2FA কোডগুলো কপি করা"
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
-msgid "Copy address"
-msgstr "ঠিকানা কপি করুন"
+#~ msgid "Copy address"
+#~ msgstr "ঠিকানা কপি করুন"
 
 #. placeholder {0}: codes.indexOf(code) + 1
 #: packages/core/src/app/entry-modes/custom-fields.tsx
@@ -2681,12 +2680,13 @@ msgid "Dog"
 msgstr "কুকুর"
 
 #: packages/core/src/app/components/SupportCard.tsx
+#: packages/core/src/app/screens/Settings/components/SupportSection.tsx
 msgid "Donate"
 msgstr "অনুদান দিন"
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
-msgid "Donate on Ko-fi"
-msgstr "Ko-fi-তে অনুদান দিন"
+#~ msgid "Donate on Ko-fi"
+#~ msgstr "Ko-fi-তে অনুদান দিন"
 
 #: packages/core/src/app/components/ui/file-password-dialog.tsx
 #: packages/core/src/app/entry-modes/DetailField.tsx
@@ -5227,7 +5227,6 @@ msgstr "পাবলিক কি"
 msgid "Public key"
 msgstr "পাবলিক কি"
 
-#: packages/core/src/app/screens/Settings/components/SupportSection.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "QR code"
 msgstr "QR কোড"
@@ -6445,6 +6444,7 @@ msgid "Support"
 msgstr "সাপোর্ট"
 
 #: packages/core/src/app/components/SupportCard.tsx
+#: packages/core/src/app/screens/Settings/components/SupportSection.tsx
 msgid "Support Bramble"
 msgstr "Bramble-কে সমর্থন করুন"
 

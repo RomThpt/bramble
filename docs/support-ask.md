@@ -5,7 +5,8 @@ reason, a **Donate** button that opens bramble.sh/donate, and the corner X to di
 on Signal's donation prompts; the schedule and the copy are Bramble's own.
 
 Code: `packages/core/src/app/support-ask.ts` (the schedule), `app/hooks/useSupportAsk.ts`,
-`app/components/SupportCard.tsx`, the switch in `Settings/components/SupportSection.tsx`.
+`app/components/SupportCard.tsx`, and Settings → About → Support
+(`Settings/components/SupportSection.tsx`): a **Donate** row to the same page, and the switch.
 
 ## When it shows
 
@@ -28,10 +29,10 @@ Code: `packages/core/src/app/support-ask.ts` (the schedule), `app/hooks/useSuppo
 The extension, the desktop app and Android. **Not iOS:** App Review has rejected for-profit apps
 for an external tip link under guideline 3.1.1, even on an About page, and in-app purchase is the
 only route it accepts. `SUPPORT_URL` in `support-ask.ts` is the capability, as `STORE_REVIEW_URL`
-is for the review ask: a target without a URL never asks and has no switch.
+is for the review ask: a target without a URL never asks, and has no Support section in Settings.
 
-The crypto addresses in Settings → About → Support predate this and still show on iOS; they carry
-the same review risk.
+Until 2026-12-20 that section also listed Ko-fi and the crypto wallets with QR codes, and the
+wallets showed on iOS too. They are on bramble.sh/donate alone now.
 
 ## Privacy
 
@@ -39,5 +40,4 @@ The schedule is a few timestamps in `pref.supportAsk`, device-scoped and never s
 describes this install, and a phone's answer should not quiet a browser. iOS stores none. Nothing
 is fetched to show the card. **Donate** opens bramble.sh/donate in the browser: Bramble's own page,
 which lists Ko-fi, Monero, Bitcoin and bank transfer and loads nothing from a third party, so Ko-fi
-sees a visit only from someone who chose it there. Its wallets repeat the app's Settings → About →
-Support (`WALLETS` in `packages/site/src/consts.ts`).
+sees a visit only from someone who chose it there.
