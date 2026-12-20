@@ -495,6 +495,17 @@ jobs:
           if [ -n "$SKIP" ]; then flags+=("--skip=$SKIP"); fi
           node scripts/release.ts desktop "$VERSION" "${flags[@]}"
 
+      # A dry run publishes nothing, so its .dmg is kept here to open and look at. A day, because
+      # it is a signed build of a version that isn't out.
+      - name: Keep the dry run's .dmg
+        if: ${{ inputs.dry_run && !contains(inputs.skip, 'macos') }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: dmg-dry-run
+          path: clients/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 1
+
   # The APT and RPM repositories, once the release they point at exists. Their own workflow and
   # environment, so the repository key never sits in desktop-release, and a failure here leaves a
   # complete release that `gh workflow run apt-release.yml -f release=<version>-desktop` finishes.

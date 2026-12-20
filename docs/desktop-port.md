@@ -1088,7 +1088,9 @@ which reads the icon positions from that config). Tauri writes the layout by dri
 AppleScript and skips it whenever `CI` is set, so `build-macos.ts` sets
 `TAURI_BUNDLER_DMG_IGNORE_CI` for the bundle step. Without it the runner's `.dmg` has no
 `.DS_Store` at all and opens as a plain Finder window. Finder draws the labels dark on any
-background picture, in Dark Mode too, which is why each label sits on a light tag.
+background picture, in Dark Mode too, which is why each label sits on a light tag. To look at the
+runner's window before a release, a desktop dry run keeps its `.dmg` for a day as the run's
+`dmg-dry-run` artifact.
 
 ### The cross-compiled route
 
