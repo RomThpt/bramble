@@ -589,7 +589,7 @@ msgstr "5 minuti"
 
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 msgid "A backup code that unlocks your vault if you're locked out."
-msgstr "Un codice di backup che sblocca la Sua cassaforte se non riesce più ad accedere."
+msgstr "Un codice di backup che sblocca la sua cassaforte se non riesce più ad accedere."
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "A browser linked to this app: in its Desktop app settings, choose Disconnect, then Link."
@@ -607,7 +607,7 @@ msgstr "Un dispositivo"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #~ msgid "A device has connected with your pairing code. Check that it is showing these exact symbols, then approve. Your vault has not been sent yet."
-#~ msgstr "Un dispositivo si è connesso con il Suo codice di abbinamento. Verifichi che mostri esattamente questi simboli, quindi approvi. La Sua cassaforte non è stata ancora inviata."
+#~ msgstr "Un dispositivo si è connesso con il suo codice di abbinamento. Verifichi che mostri esattamente questi simboli, quindi approvi. La sua cassaforte non è stata ancora inviata."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #~ msgid "A device has connected with your pairing code. Check that it is showing this exact number, then approve. Your vault has not been sent yet."
@@ -631,7 +631,7 @@ msgstr "Un dispositivo sta tentando di sincronizzarsi con questo dispositivo."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "A device used your pairing code. Approve only if it shows these exact symbols."
-msgstr "Un dispositivo ha utilizzato il Suo codice di abbinamento. Lo approvi solo se mostra esattamente questi simboli."
+msgstr "Un dispositivo ha utilizzato il suo codice di abbinamento. Lo approvi solo se mostra esattamente questi simboli."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "A new address needs its credentials entered again."
@@ -768,7 +768,7 @@ msgstr "Aggiungi un nuovo accesso"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Add a security key"
-msgstr "Aggiungi una chiave di sicurezza"
+msgstr "Aggiungere una chiave di sicurezza"
 
 #: packages/core/src/app/bulk-actions/tags.tsx
 #: packages/core/src/app/entry-modes/tags.tsx
@@ -1025,7 +1025,7 @@ msgstr "Consentire per 10 minuti"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Allow passcode fallback"
-msgstr "Consentire il fallback con codice dispositivo"
+msgstr "Consentire l'accesso alternativo con codice del dispositivo"
 
 #: packages/core/src/app/components/SshAgentRequests.tsx
 msgid "Allow this use of {keyName}?"
@@ -1187,11 +1187,11 @@ msgstr "Richiede {brand} non appena appare la schermata di sblocco."
 
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Ask for Touch ID or Windows Hello as soon as Bramble opens."
-msgstr "Richiede Touch ID o Windows Hello non appena si apre Bramble."
+msgstr "Richiedere Touch ID o Windows Hello all'apertura di Bramble."
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Ask for your fingerprint or face as soon as the unlock screen appears."
-msgstr "Richiede la sua impronta digitale o il suo volto non appena appare la schermata di sblocco."
+msgstr "Richiedere l'impronta digitale o il riconoscimento del volto appena appare la schermata di sblocco."
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #~ msgid "Ask for your passcode as soon as the unlock screen appears, with no tap."
@@ -1199,7 +1199,7 @@ msgstr "Richiede la sua impronta digitale o il suo volto non appena appare la sc
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Ask for your passcode as soon as the unlock screen appears."
-msgstr "Richiede il codice di accesso non appena appare la schermata di sblocco."
+msgstr "Richiedere il codice di accesso appena appare la schermata di sblocco."
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Ask to save a sign-in that Bramble doesn't have yet."
@@ -1473,7 +1473,7 @@ msgstr "Bramble non è riuscito a scrivere i propri file in ~/.ssh/bramble."
 
 #: packages/core/src/app/hooks/useSecurityKeyPin.tsx
 msgid "Bramble Desktop only adds security keys. Try again and choose Security key."
-msgstr "Bramble Desktop aggiunge solo chiavi di sicurezza. Riprovi e scelga Chiave di sicurezza."
+msgstr "Bramble Desktop consente solo di aggiungere chiavi di sicurezza. Riprovi e scelga Chiave di sicurezza."
 
 #: packages/core/src/app/screens/Settings/components/SshAgentSection.tsx
 msgid "Bramble doesn't support its size or settings"
@@ -1547,7 +1547,7 @@ msgstr "Bramble si riavvia automaticamente una volta terminato."
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
 msgid "Bramble unlocks the browser extension when you use Touch ID there."
-msgstr "Bramble sblocca l'estensione del browser quando si utilizza Touch ID in quest'ultimo."
+msgstr "Bramble sblocca l'estensione del browser quando utilizza Touch ID nell'estensione."
 
 #: packages/core/src/app/screens/Settings/components/UpdatesSection.tsx
 msgid "Bramble updates along with your system."
@@ -1848,7 +1848,7 @@ msgstr "Scegliere dove conservare i backup crittografati."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 #~ msgid "Choose where to store encrypted backups. Bramble only ever uploads ciphertext, so your provider can't read anything in your vault. Add as many as you like."
-#~ msgstr "Scelga dove archiviare i backup crittografati. Bramble carica solo testo cifrato, quindi il suo fornitore non può leggere nulla nel Suo caveau. Ne può aggiungere quanti desidera."
+#~ msgstr "Scelga dove archiviare i backup crittografati. Bramble carica solo testo cifrato, quindi il suo fornitore non può leggere nulla nel suo caveau. Ne può aggiungere quanti desidera."
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 #~ msgid "Choose where to store your encrypted vault and pick a master password."
@@ -1988,7 +1988,7 @@ msgstr "Confermi la sua identità"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Confirm it's you to let your passcode unlock too."
-msgstr "Confermi che è lei per consentire anche lo sblocco con il codice di accesso."
+msgstr "Confermi la sua identità per consentire anche lo sblocco con il codice di accesso."
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Confirm it's you to turn this on."
@@ -2028,7 +2028,7 @@ msgstr "Confermare con la chiave"
 
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 msgid "Confirm your master password to generate the emergency code."
-msgstr "Confermi la Sua password principale per generare il codice di emergenza."
+msgstr "Confermi la sua password principale per generare il codice di emergenza."
 
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 #~ msgid "Confirm your master password to generate the recovery code."
@@ -2036,7 +2036,7 @@ msgstr "Confermi la Sua password principale per generare il codice di emergenza.
 
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 msgid "Confirm your master password to reset the emergency code."
-msgstr "Confermi la Sua password principale per reimpostare il codice di emergenza."
+msgstr "Confermi la sua password principale per reimpostare il codice di emergenza."
 
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 #~ msgid "Confirm your master password to reset the recovery code."
@@ -2757,7 +2757,7 @@ msgstr "Scarica l'aggiornamento e riavvia Bramble."
 
 #: packages/core/src/app/screens/Settings/components/UpdatesSection.tsx
 #~ msgid "Downloads and restarts Bramble. Your vault is untouched."
-#~ msgstr "Scarica e riavvia Bramble. Il Suo archivio non viene toccato."
+#~ msgstr "Scarica e riavvia Bramble. Il suo archivio non viene toccato."
 
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "Drop an image here, or choose one"
@@ -2923,7 +2923,7 @@ msgstr "Inserisci la tua password attuale"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "Enter your emergency code"
-msgstr "Inserire il codice di emergenza"
+msgstr "Inserisca il suo codice di emergenza"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #~ msgid "Enter your emergency code to unlock. Older copies call it a recovery code. After signing in, generate a new one in Settings."
@@ -2959,7 +2959,7 @@ msgstr "Inserisca la password principale per collegare un browser."
 
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
 #~ msgid "Enter your master password to connect a browser. This vault is copied to it, so the request has to come from you and not just from a device that was already unlocked."
-#~ msgstr "Inserisca la Sua password principale per connettere un browser. La cassaforte viene copiata su di esso, quindi la richiesta deve provenire da Lei e non solo da un dispositivo già sbloccato."
+#~ msgstr "Inserisca la sua password principale per connettere un browser. La cassaforte viene copiata su di esso, quindi la richiesta deve provenire da Lei e non solo da un dispositivo già sbloccato."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Enter your master password to finish securing sync"
@@ -3499,7 +3499,7 @@ msgstr "Se i simboli sono diversi, qualcun altro sta tentando di unirsi. Lo rifi
 
 #: packages/core/src/app/screens/Auth/OlderVaultFile.tsx
 msgid "If you open it, change your master password and check your security keys."
-msgstr "Se lo apre, cambi la password principale e controlli le chiavi di sicurezza."
+msgstr "Se lo apre, modifichi la sua password principale e verifichi le sue chiavi di sicurezza."
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Immediate"
@@ -3614,7 +3614,7 @@ msgstr "Aumentare il contrasto"
 #: packages/core/src/app/components/KeyStatusLine.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Insert your security key"
-msgstr "Inserisca la sua chiave di sicurezza."
+msgstr "Inserisca la sua chiave di sicurezza"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Interrupted: Bramble was closed before this backup was confirmed. It will run again next time you open Bramble."
@@ -3791,7 +3791,7 @@ msgstr "Tenga questa schermata aperta fino al completamento dell'abbinamento."
 
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 msgid "Keep this somewhere safe and offline. Anyone with this code can unlock your vault, and it's the only way back in if you're locked out."
-msgstr "Conservi questo codice in un luogo sicuro e offline. Chiunque lo possieda può sbloccare la Sua cassaforte ed è l'unico modo per accedere di nuovo se resta bloccato fuori."
+msgstr "Conservi questo codice in un luogo sicuro e offline. Chiunque lo possieda può sbloccare la sua cassaforte ed è l'unico modo per accedere di nuovo se resta bloccato fuori."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "KeePass master password"
@@ -4431,7 +4431,7 @@ msgstr "Nessuna proposta di salvataggio su questo sito"
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "No security key registered on this vault."
-msgstr "Nessuna chiave di sicurezza registrata su questo vault."
+msgstr "Nessuna chiave di sicurezza è registrata per questa cassaforte."
 
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "No subscription found for this Apple Account."
@@ -4461,7 +4461,7 @@ msgstr "Nessuno dei suoi dispositivi collegati ce l'ha ancora."
 
 #: packages/core/src/app/hooks/useSecurityKeyPin.tsx
 msgid "None of your keys answered. Try again, or use your master password."
-msgstr "Nessuna delle Sue chiavi ha risposto. Riprovi oppure utilizzi la Sua password principale."
+msgstr "Nessuna delle sue chiavi ha risposto. Riprovi oppure utilizzi la sua password principale."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Nostr relay URL"
@@ -4675,7 +4675,7 @@ msgstr "L'accesso con un clic per {name} sarà disponibile in un futuro aggiorna
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Only {brand} can unlock. Adding or removing a face or fingerprint turns this off."
-msgstr "Solo {brand} può sbloccare. Aggiungere o rimuovere un volto o un'impronta digitale disattiva questa funzione."
+msgstr "Solo {brand} può eseguire lo sblocco. L'aggiunta o la rimozione di un volto o di un'impronta digitale disattiva questa funzione."
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #~ msgid "Only {name} can unlock. Adding or removing a face or fingerprint turns this off, and you'll re-enable it with your master password."
@@ -4712,7 +4712,7 @@ msgstr "Solo il suo Apple Watch può sbloccare."
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Only your fingerprint or face can unlock. Adding or removing one turns this off."
-msgstr "Solo la sua impronta digitale o il suo volto può sbloccare. Aggiungerne o rimuoverne uno disattiva questa funzione."
+msgstr "Solo la sua impronta digitale o il suo volto possono eseguire lo sblocco. L'aggiunta o la rimozione di uno dei due disattiva questa funzione."
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #~ msgid "Only your passcode can unlock. Adding or removing a face or fingerprint turns this off, and you'll re-enable it with your master password."
@@ -4720,7 +4720,7 @@ msgstr "Solo la sua impronta digitale o il suo volto può sbloccare. Aggiungerne
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Only your passcode can unlock. Adding or removing a face or fingerprint turns this off."
-msgstr "Solo il suo codice di accesso può sbloccare. Aggiungere o rimuovere un volto o un'impronta digitale disattiva questa funzione."
+msgstr "Solo il suo codice di accesso può eseguire lo sblocco. L'aggiunta o la rimozione di un volto o di un'impronta digitale disattiva questa funzione."
 
 #: packages/core/src/app/entry-modes/attachments.tsx
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
@@ -4755,7 +4755,7 @@ msgstr "Aprire l'allegato"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Open Bramble on that device and enter your master password there."
-msgstr "Apra Bramble su quel dispositivo e vi inserisca la Sua password principale."
+msgstr "Apra Bramble su quel dispositivo e vi inserisca la sua password principale."
 
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 #~ msgid "Open Bramble on this computer, go to Settings → Sync → Browsers and choose Connect a browser, then press Link. Both screens will show the same symbols."
@@ -5092,7 +5092,7 @@ msgstr "Scelga un colore per la sua prima cassaforte"
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Pick a master password to protect your vault."
-msgstr "Scelga una password principale per proteggere la Sua cassaforte."
+msgstr "Scelga una password principale per proteggere la sua cassaforte."
 
 #: packages/core/src/app/bulk-actions/export.tsx
 msgid "Pick a new password for the file."
@@ -5140,7 +5140,7 @@ msgstr "Pizza"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Please enter your master password"
-msgstr "Inserisca la Sua password principale"
+msgstr "Inserisca la sua password principale"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Plug your key in, then enter its PIN."
@@ -5325,7 +5325,7 @@ msgstr "Ricarica"
 
 #: packages/core/src/app/screens/VaultSetup/components/PasswordCard.tsx
 msgid "Remember this password, then save the emergency code on the next screen. They're the only ways into your vault."
-msgstr "Memorizzi questa password, poi salvi il codice di emergenza nella schermata successiva. Sono gli unici modi per accedere alla cassaforte."
+msgstr "Memorizzi questa password, quindi salvi il codice di emergenza nella schermata successiva. Sono gli unici modi per accedere alla sua cassaforte."
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
 #~ msgid "Remind me every 90 days"
@@ -5504,7 +5504,7 @@ msgstr "Richiedere la password principale per lo sblocco"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "Required to unlock your vault."
-msgstr "Necessaria per sbloccare la Sua cassaforte."
+msgstr "Necessaria per sbloccare la sua cassaforte."
 
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 msgid "Reset"
@@ -5733,7 +5733,7 @@ msgstr "Salvare nuovo login"
 
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 msgid "Save your emergency code"
-msgstr "Salvare il codice di emergenza"
+msgstr "Salvare il suo codice di emergenza"
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Save your new emergency code now. You won't be able to see it again."
@@ -5913,7 +5913,7 @@ msgstr "Chiavi di sicurezza"
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Security keys and biometric unlock are turned off."
-msgstr "Le chiavi di sicurezza e lo sblocco biometrico vengono disattivati."
+msgstr "Le chiavi di sicurezza e lo sblocco biometrico sono disattivati."
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #~ msgid "Security keys and biometric unlock are turned off. Your master password keeps working."
@@ -6050,7 +6050,7 @@ msgstr "Configurare alias"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Set up fingerprint or face unlock on this device to use this."
-msgstr "Configuri la sua impronta digitale o il suo volto su questo dispositivo per utilizzare questa opzione."
+msgstr "Configuri lo sblocco con impronta digitale o riconoscimento del volto su questo dispositivo per utilizzare questa opzione."
 
 #: packages/core/src/app/components/SyncKeysLost.tsx
 msgid "Set up sync again"
@@ -6216,7 +6216,7 @@ msgstr "Acceda e Bramble archivia i backup crittografati nella propria cartella 
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 #~ msgid "Sign in and Bramble stores encrypted backups in its own {name} folder. Only ciphertext is uploaded, so {name} can't read anything in your vault."
-#~ msgstr "Acceda e Bramble archivia i backup crittografati nella propria cartella {name}. Viene caricato solo testo cifrato, quindi {name} non può leggere nulla nel Suo vault."
+#~ msgstr "Acceda e Bramble archivia i backup crittografati nella propria cartella {name}. Viene caricato solo testo cifrato, quindi {name} non può leggere nulla nel suo vault."
 
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Sign in with it"
@@ -7127,7 +7127,7 @@ msgstr "Questo codice è scaduto."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 #~ msgid "This computer keeps these credentials in its own keychain rather than inside the vault, so scheduled backups keep running while Bramble is locked. Your backups stay encrypted with your master password either way."
-#~ msgstr "Questo computer conserva queste credenziali nel proprio portachiavi anziché nella cassaforte, quindi i backup pianificati continuano a essere eseguiti anche quando Bramble è bloccato. I Suoi backup restano cifrati con la Sua password principale in entrambi i casi."
+#~ msgstr "Questo computer conserva queste credenziali nel proprio portachiavi anziché nella cassaforte, quindi i backup pianificati continuano a essere eseguiti anche quando Bramble è bloccato. I suoi backup restano cifrati con la sua password principale in entrambi i casi."
 
 #: packages/core/src/app/screens/Settings/components/UpdatesSection.tsx
 #~ msgid "This copy of Bramble is kept up to date by your system's package manager. Updating your system updates Bramble with it."
@@ -7445,7 +7445,7 @@ msgstr "Attiva l'offerta di salvare i login"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Toggle passcode fallback"
-msgstr "Attivare/disattivare il fallback con codice dispositivo"
+msgstr "Attivare o disattivare l'accesso alternativo con codice del dispositivo"
 
 #: packages/core/src/app/screens/Settings/components/AttachmentsSection.tsx
 msgid "Toggle scrub metadata"
@@ -7470,7 +7470,7 @@ msgstr "Attivare/disattivare lo sblocco all'apertura"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Too many failed attempts. Unlock your device with its passcode first, or use your master password."
-msgstr "Troppi tentativi non riusciti. Sblocchi prima il dispositivo con il relativo codice oppure usi la password principale."
+msgstr "Troppi tentativi non riusciti. Sblocchi prima il dispositivo con il suo codice di accesso oppure utilizzi la sua password principale."
 
 #. placeholder {0}: formatIn(e.waitMs)
 #: packages/core/src/hooks/useVault.tsx
@@ -7512,7 +7512,7 @@ msgstr "Touch ID"
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
 #: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Touch ID for your browser"
-msgstr "Touch ID per il proprio browser"
+msgstr "Touch ID per il suo browser"
 
 #: packages/core/src/hooks/pending-passkey-toast.tsx
 msgid "Touch ID for your browser is set up"
@@ -7542,7 +7542,7 @@ msgstr "Tocchi la chiave che desidera utilizzare."
 #: packages/core/src/app/components/KeyStatusLine.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Touch your security key"
-msgstr "Tocchi la sua chiave di sicurezza."
+msgstr "Tocchi la sua chiave di sicurezza"
 
 #: packages/core/src/app/components/KeyStatusLine.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
@@ -7679,7 +7679,7 @@ msgstr "Sbloccare il vault prima di disabilitare la password principale."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "Unlock the vault before enabling biometric unlock."
-msgstr "Sbloccare il vault prima di abilitare lo sblocco biometrico."
+msgstr "Sblocchi la cassaforte prima di attivare lo sblocco biometrico."
 
 #: packages/core/src/hooks/useVault.tsx
 #~ msgid "Unlock the vault before generating a recovery code."
@@ -7727,7 +7727,7 @@ msgstr "Sbloccare con il codice di emergenza"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Unlock with Face ID"
-msgstr "Sblocca con Face ID"
+msgstr "Sbloccare con Face ID"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Unlock with fingerprint"
@@ -7760,11 +7760,11 @@ msgstr "Sbloccare con la chiave di sicurezza"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Unlock with Touch ID"
-msgstr "Sblocca con Touch ID"
+msgstr "Sbloccare con Touch ID"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Unlock with Touch ID or Apple Watch"
-msgstr "Sblocca con Touch ID o Apple Watch"
+msgstr "Sbloccare con Touch ID o Apple Watch"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Unlock with Windows Hello"
@@ -7772,7 +7772,7 @@ msgstr "Sblocca con Windows Hello"
 
 #: packages/core/src/app/screens/Import/components/UnlockGate.tsx
 msgid "Unlock your vault to import into it"
-msgstr "Sblocchi la Sua cassaforte per importare i dati"
+msgstr "Sblocchi la sua cassaforte per importare i dati"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Unlock your vault using {brand}"
@@ -7808,11 +7808,11 @@ msgstr "Sblocchi la sua cassaforte utilizzando {brand}"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Unlock your vault using your fingerprint or face"
-msgstr "Sblocchi la sua cassaforte utilizzando la sua impronta digitale o il suo volto"
+msgstr "Sblocchi la sua cassaforte con l'impronta digitale o il riconoscimento del volto"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Unlock your vault using your passcode"
-msgstr "Sblocchi la sua cassaforte utilizzando il suo codice di accesso"
+msgstr "Sblocchi la sua cassaforte con il suo codice di accesso"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #~ msgid "Unlock your vault using your passcode, instead of your master password."
@@ -7931,7 +7931,7 @@ msgstr "Usare una chiave in alternativa"
 
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Use a security key, like a YubiKey"
-msgstr "Utilizzi una chiave di sicurezza, come una YubiKey"
+msgstr "Utilizzare una chiave di sicurezza, ad esempio una YubiKey"
 
 #: packages/core/src/app/hooks/usePasswordFloor.tsx
 msgid "Use at least {MIN_PASSWORD_LENGTH} characters."
@@ -8023,7 +8023,7 @@ msgstr "Usare questo server"
 
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Use Touch ID or Windows Hello"
-msgstr "Utilizzi Touch ID o Windows Hello"
+msgstr "Utilizzare Touch ID o Windows Hello"
 
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 #~ msgid "Use Touch ID or Windows Hello instead of typing your master password."
@@ -8035,7 +8035,7 @@ msgstr "Utilizzi Touch ID o Windows Hello"
 
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Use Touch ID, Windows Hello or a security key, like a YubiKey"
-msgstr "Utilizzi Touch ID, Windows Hello o una chiave di sicurezza, come una YubiKey"
+msgstr "Utilizzare Touch ID, Windows Hello o una chiave di sicurezza, ad esempio una YubiKey"
 
 #: packages/core/src/app/entry-modes/ssh-key.tsx
 msgid "Use with the SSH agent"
@@ -8044,7 +8044,7 @@ msgstr "Utilizzare con l'agente SSH"
 #: packages/core/src/app/components/ReauthField.tsx
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "Use your emergency code instead"
-msgstr "Usare il codice di emergenza"
+msgstr "Utilizzare invece il suo codice di emergenza"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "Use your master password instead"
@@ -8325,7 +8325,7 @@ msgstr "È necessario un vault prima di poter importare i dati in esso."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. If you've forgotten your master password, change it here."
-msgstr "Ha sbloccato la cassaforte con il suo codice di emergenza. Se ha dimenticato la sua password principale, la modifichi qui."
+msgstr "Ha eseguito lo sblocco con il suo codice di emergenza. Se ha dimenticato la sua password principale, la modifichi qui."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. You can set a master password here."
@@ -8369,7 +8369,7 @@ msgstr "Per prima cosa confermerà la sua identità con una delle sue chiavi."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You'll unlock this vault with a key only. If you lose all your keys, your emergency code is the only way back in."
-msgstr "Sbloccherà questa cassaforte solo con una chiave. Se perde tutte le sue chiavi, il codice di emergenza è l'unico modo per rientrare."
+msgstr "Potrà sbloccare questa cassaforte solo con una chiave. Se perde tutte le sue chiavi, il suo codice di emergenza sarà l'unico modo per accedere di nuovo."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 #~ msgid "You'll unlock this vault with your security key only. If you lose all your security keys, your recovery code is the only way back in. There's no master password to fall back on."
@@ -8393,16 +8393,16 @@ msgstr "Il suo abbonamento all'App Store paga per un altro account. Acceda con i
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "Your attachments weren't sent. They're still here, and in your backups."
-msgstr "I Suoi allegati non sono stati inviati. Sono ancora qui e nei Suoi backup."
+msgstr "I suoi allegati non sono stati inviati. Sono ancora qui e nei suoi backup."
 
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
 msgid "Your backup is now the vault on this device."
-msgstr "Il Suo backup è ora la cassaforte su questo dispositivo."
+msgstr "Il suo backup è ora la cassaforte su questo dispositivo."
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
 msgid "Your backup is now the vault on this device. You can close this tab and use the {0} popup."
-msgstr "Il Suo backup è ora la cassaforte su questo dispositivo. Può chiudere questa scheda e utilizzare il popup {0}."
+msgstr "Il suo backup è ora la cassaforte su questo dispositivo. Può chiudere questa scheda e utilizzare il popup {0}."
 
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
 #~ msgid "Your backup was added as a new vault. Open it from the vault list and unlock it with its master password."
@@ -8410,7 +8410,7 @@ msgstr "Il Suo backup è ora la cassaforte su questo dispositivo. Può chiudere 
 
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
 msgid "Your backup was added as a new vault. Open it from the vault list."
-msgstr "Il Suo backup è stato aggiunto come nuova cassaforte. La apra dall'elenco delle casseforti."
+msgstr "Il suo backup è stato aggiunto come nuova cassaforte. La apra dall'elenco delle casseforti."
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #~ msgid "Your biometric enrolment changed, so this device's saved key was discarded. Unlock with your master password to set it up again."
@@ -8454,7 +8454,7 @@ msgstr "La carta richiede attenzione"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Your device passcode can also unlock this vault."
-msgstr "Il codice del dispositivo può anche sbloccare questo archivio."
+msgstr "Anche il codice di accesso del suo dispositivo può sbloccare questa cassaforte."
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 #~ msgid "Your devices sync directly when they're online at the same time. The mailbox keeps changes in between, so a device that's been off for days still catches up."
@@ -8474,11 +8474,11 @@ msgstr "Il tuo dominio"
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Your emergency code stops working. You'll get a new one to save."
-msgstr "Il suo codice di emergenza smetterà di funzionare. Riceverà un nuovo codice da salvare."
+msgstr "Il suo codice di emergenza non funzionerà più. Riceverà un nuovo codice da salvare."
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Your face or fingerprint settings changed. Use your master password."
-msgstr "Le sue impostazioni del volto o dell'impronta digitale sono cambiate. Usi la sua password principale."
+msgstr "Le impostazioni del volto o dell'impronta digitale sono cambiate. Utilizzi la sua password principale."
 
 #: packages/core/src/app/screens/Settings/components/SshAgentSection.tsx
 msgid "Your home folder's path is too long for the agent's socket."
@@ -8514,7 +8514,7 @@ msgstr "La sua password principale è stata modificata su un altro dispositivo. 
 
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 msgid "Your new emergency code"
-msgstr "Nuovo codice di emergenza"
+msgstr "Il suo nuovo codice di emergenza"
 
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 #~ msgid "Your new recovery code"
@@ -8563,7 +8563,7 @@ msgstr "La cassaforte è vuota"
 
 #: packages/core/src/app/screens/VaultHome/VaultHome.tsx
 #~ msgid "Your vault is empty. Add your first item."
-#~ msgstr "Il Suo vault è vuoto. Aggiunga il suo primo elemento."
+#~ msgstr "Il suo vault è vuoto. Aggiunga il suo primo elemento."
 
 #: packages/core/src/app/ErrorBoundary.tsx
 msgid "Your vault is safe. Try again, or reopen the app."
