@@ -44,7 +44,9 @@ const GUIDANCE =
 	`%d, %@, %lld, %1$s and similar). Never translate brand or standard terms (Bramble, ` +
 	`Face ID, Touch ID, Optic ID, AES-256-GCM, KeePass, TOTP). A vault has no user account: ` +
 	`"locked out" means unable to open the vault, so never add a word for account. In Spanish, "vault" is "caja fuerte", never "bóveda". ` +
-	`In German, a quotation opens with „ and closes with “.`;
+	`In Italian, a label with "me" ("Remind me") is an infinitive ("Ricordarmi"), never an informal imperative ("Ricordamelo"). ` +
+	`In Bengali, an everyday verb stays Bengali ("মনে করিয়ে দিন"), never English in Bengali script ("রিমাইন্ড করুন"). ` +
+	`In German, a quotation opens with „ and closes with “, and "Remind me" is "erinnern" or "mich erinnern", never "an mich erinnern" (that is "remember me").`;
 
 // Appended to the translation prompts: a cheap self-review pass catches the failures we
 // otherwise only detect after the fact (count/placeholder drift) or not at all (stilted
