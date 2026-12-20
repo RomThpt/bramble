@@ -70,9 +70,9 @@ describe("savePasskeyBody: the avatars", () => {
 	it("still splits a username into its parts", async () => {
 		const out = (await loadSavePasskeyBody())({
 			...base,
-			passkeyChoices: [{ credentialId: "c", label: "jordan.avery@example.com" }],
+			passkeyChoices: [{ credentialId: "c", label: "ama.owusu@example.com" }],
 		});
-		expect(out).toContain('data-tp-text="JA"');
+		expect(out).toContain('data-tp-text="AO"');
 	});
 
 	// An action, not an account: a plus, as the dropdown's New login has, and no initials.

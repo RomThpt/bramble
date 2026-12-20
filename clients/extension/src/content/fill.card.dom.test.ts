@@ -8,7 +8,7 @@ import { fillCard, fillCustomFields } from "./fill";
 
 const MASTERCARD = {
 	kind: "card" as const,
-	cardholderName: "J AVERY",
+	cardholderName: "A OWUSU",
 	number: "5555555555554444",
 	expMonth: "1",
 	expYear: "2030",
@@ -17,7 +17,7 @@ const MASTERCARD = {
 
 const VISA = {
 	kind: "card" as const,
-	cardholderName: "R AVERY",
+	cardholderName: "L MORENO",
 	number: "4111111111111111",
 	expMonth: "7",
 	expYear: "2029",
@@ -65,7 +65,7 @@ describe("fillCard — switching cards in the dropdown", () => {
 		expect(fillCard(MASTERCARD, false)).toBe(true);
 		expect(fillCard(VISA, false)).toBe(true);
 		expect(field("card_number").value).toBe("4111111111111111");
-		expect(field("cardholder").value).toBe("R AVERY");
+		expect(field("cardholder").value).toBe("L MORENO");
 		expect(field("expiry").value).toBe("07/29");
 		expect(field("cvv").value).toBe("559");
 	});

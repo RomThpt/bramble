@@ -9,7 +9,7 @@ const MICROSOFT_ACTIVATION =
 	"?source=qrCode&accountType=msa&code=M.C548_SN1.2.U.MsaArtifacts.17ce745a-cbb2-2b54-26e6-52b622a4822d" +
 	"&uaid=535e4fe5562d4d60bc185e1c67cb4543&expires=3995052724";
 
-const OTPAUTH = "otpauth://totp/GitHub:jordanavery?secret=JBSWY3DPEHPK3PXP&issuer=GitHub";
+const OTPAUTH = "otpauth://totp/GitHub:amaowusu?secret=JBSWY3DPEHPK3PXP&issuer=GitHub";
 
 describe("classifyScannedQr", () => {
 	it("accepts an otpauth:// URI", () => {

@@ -639,7 +639,7 @@ describe("content: strong-password suggestion on signup", () => {
 		// the suggestion (the new-password token is a strong signal), never the existing match.
 		send({
 			type: "AUTOFILL_MATCHES",
-			payload: result({ logins: [{ id: "1", name: "GitHub", secondary: "jordanavery" }] }),
+			payload: result({ logins: [{ id: "1", name: "GitHub", secondary: "amaowusu" }] }),
 		});
 		const call = showMatches.mock.calls.at(-1);
 		expect(call?.[0]).toEqual([]);
@@ -676,7 +676,7 @@ describe("content: strong-password suggestion on signup", () => {
 		send({ type: "VAULT_LOCK_STATE", payload: { locked: false } });
 		send({
 			type: "AUTOFILL_MATCHES",
-			payload: result({ logins: [{ id: "1", name: "GitHub", secondary: "jordanavery" }] }),
+			payload: result({ logins: [{ id: "1", name: "GitHub", secondary: "amaowusu" }] }),
 		});
 		expect(showMatches).not.toHaveBeenCalled();
 	});
@@ -710,7 +710,7 @@ describe("content: strong-password suggestion on signup", () => {
 		// A later query returns a saved login for the site: we must still show the suggestion only.
 		send({
 			type: "AUTOFILL_MATCHES",
-			payload: result({ logins: [{ id: "1", name: "GitHub", secondary: "jordanavery" }] }),
+			payload: result({ logins: [{ id: "1", name: "GitHub", secondary: "amaowusu" }] }),
 		});
 		const call = showMatches.mock.calls.at(-1);
 		expect(call?.[0]).toEqual([]);
@@ -830,7 +830,7 @@ describe("content: strong-password suggestion on signup", () => {
 		np.focus();
 		send({
 			type: "AUTOFILL_MATCHES",
-			payload: result({ logins: [{ id: "1", name: "GitHub", secondary: "jordanavery" }] }),
+			payload: result({ logins: [{ id: "1", name: "GitHub", secondary: "amaowusu" }] }),
 		});
 		onSuggestedCb?.();
 		expect(safeSendMessage).toHaveBeenCalledWith(

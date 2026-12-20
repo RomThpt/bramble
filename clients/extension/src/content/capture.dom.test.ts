@@ -357,7 +357,7 @@ describe("existing submit paths still emit synchronously", () => {
 				<input id="pass" name="password" type="password" autocomplete="current-password" />
 				<button type="submit">Sign in</button>
 			</form>`;
-		(document.getElementById("user") as HTMLInputElement).value = "jordanavery";
+		(document.getElementById("user") as HTMLInputElement).value = "amaowusu";
 		const pass = document.getElementById("pass") as HTMLInputElement;
 		pass.value = "hunter2";
 		notePasswordEdit(pass);
@@ -365,7 +365,7 @@ describe("existing submit paths still emit synchronously", () => {
 
 	it("emits on a native form submit, before any navigation", () => {
 		onSubmit();
-		expect(captures()).toEqual([{ username: "jordanavery", password: "hunter2", newLogin: false }]);
+		expect(captures()).toEqual([{ username: "amaowusu", password: "hunter2", newLogin: false }]);
 	});
 
 	it("emits from the document-level submit listener", () => {
