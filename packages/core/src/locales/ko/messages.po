@@ -5036,8 +5036,12 @@ msgid "Remember this password, then save the emergency code on the next screen. 
 msgstr "이 비밀번호를 기억한 후, 다음 화면에서 비상 코드를 저장하십시오. 이 두 가지는 보관함에 들어갈 수 있는 유일한 방법입니다."
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
-msgid "Remind me every two weeks"
-msgstr "2주마다 다시 알림"
+msgid "Remind me every 90 days"
+msgstr "90일마다 알림"
+
+#: packages/core/src/app/screens/Settings/components/SupportSection.tsx
+#~ msgid "Remind me every two weeks"
+#~ msgstr "2주마다 다시 알림"
 
 #: packages/core/src/app/entry-modes/attachments.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx

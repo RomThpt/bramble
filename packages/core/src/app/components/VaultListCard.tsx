@@ -34,7 +34,7 @@ export interface VaultListCards {
  * waiting to sync with this one, and the
  * notes on this version wait for the next. The mailbox's paid time running out comes next: once
  * it has ended that card can't be closed, so it holds back the rest until it is acted on. The
- * donation card (docs/support-ask.md) comes once a fortnight, so it goes ahead of the cards that
+ * donation card (docs/support-ask.md) comes once every 90 days, so it goes ahead of the cards that
  * wait to be acted on, which could otherwise hold it back for good. See docs/whats-new.md.
  *
  * Ahead of them all, the vault's own file: one older than the last saved here shows even after a

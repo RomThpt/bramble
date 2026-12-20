@@ -8,14 +8,14 @@ export interface SupportAsk {
 	url: string;
 	/** The card is on screen: this is what counts as asking. */
 	onShown(): void;
-	/** Donate: the card goes, and this install is left alone for 90 days. */
+	/** Donate: the card goes, as with the X. */
 	onDonate(): void;
 	/** The corner X. */
 	onDismiss(): void;
 }
 
 /**
- * The donation card, once every two weeks, on an open where `hold` is false (no other card is
+ * The donation card, once every 90 days, on an open where `hold` is false (no other card is
  * showing, coming, or was closed). It stays up from the moment it appears until it is answered.
  * Null on iOS and with the Settings switch off. See docs/support-ask.md.
  */
@@ -27,7 +27,7 @@ export function useSupportAsk(hold: boolean): SupportAsk | null {
 	const state = useRef(prefs.supportAsk);
 	state.current = prefs.supportAsk;
 
-	// The clock starts on the first vault list of a build that asks, so the first ask is two weeks
+	// The clock starts on the first vault list of a build that asks, so the first ask is 90 days
 	// after that rather than at once. Nothing is stored where it never asks.
 	const started = prefs.supportAsk.startedAt !== undefined;
 	useEffect(() => {
@@ -45,10 +45,7 @@ export function useSupportAsk(hold: boolean): SupportAsk | null {
 			setPhase("shown");
 			void update("supportAsk", { ...state.current, askedAt: Date.now() });
 		},
-		onDonate: () => {
-			setPhase("answered");
-			void update("supportAsk", { ...state.current, donatedAt: Date.now() });
-		},
+		onDonate: () => setPhase("answered"),
 		onDismiss: () => setPhase("answered"),
 	};
 }

@@ -5345,8 +5345,12 @@ msgid "Remember this password, then save the emergency code on the next screen. 
 msgstr "Remember this password, then save the emergency code on the next screen. They're the only ways into your vault."
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
-msgid "Remind me every two weeks"
-msgstr "Remind me every two weeks"
+msgid "Remind me every 90 days"
+msgstr "Remind me every 90 days"
+
+#: packages/core/src/app/screens/Settings/components/SupportSection.tsx
+#~ msgid "Remind me every two weeks"
+#~ msgstr "Remind me every two weeks"
 
 #: packages/core/src/app/entry-modes/attachments.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx

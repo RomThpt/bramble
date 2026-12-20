@@ -1,11 +1,11 @@
-// The every-two-weeks donation card. See docs/support-ask.md.
+// The every-90-days donation card. See docs/support-ask.md.
 
 import type { Target } from "../flags";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Days between asks, and after someone chose Donate. */
-export const SUPPORT_ASK = { everyDays: 14, afterDonateDays: 90 };
+/** Days between asks, whether the last one was dismissed or answered with Donate. */
+export const SUPPORT_ASK = { everyDays: 90 };
 
 export const KOFI_URL = "https://ko-fi.com/bramble_sh";
 const DONATE = "https://bramble.sh/donate";
@@ -26,8 +26,6 @@ export interface SupportAskState {
 	startedAt?: number;
 	/** When the card was last shown. */
 	askedAt?: number;
-	/** When someone last chose Donate. */
-	donatedAt?: number;
 }
 
 /** Field by field, like normalizeReviewNudgeState. A time in the future (a clock that was wrong)
@@ -35,18 +33,11 @@ export interface SupportAskState {
 export function normalizeSupportAskState(raw: unknown, now: number): SupportAskState {
 	const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
 	const time = (v: unknown) => (typeof v === "number" && v > 0 ? Math.min(v, now) : undefined);
-	return {
-		startedAt: time(r.startedAt),
-		askedAt: time(r.askedAt),
-		donatedAt: time(r.donatedAt),
-	};
+	return { startedAt: time(r.startedAt), askedAt: time(r.askedAt) };
 }
 
 export function supportAskDue(state: SupportAskState, now: number): boolean {
 	if (state.startedAt === undefined) return false;
 	const since = Math.max(state.startedAt, state.askedAt ?? 0);
-	if (now - since < SUPPORT_ASK.everyDays * DAY_MS) return false;
-	if (state.donatedAt !== undefined && now - state.donatedAt < SUPPORT_ASK.afterDonateDays * DAY_MS)
-		return false;
-	return true;
+	return now - since >= SUPPORT_ASK.everyDays * DAY_MS;
 }

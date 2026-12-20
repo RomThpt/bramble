@@ -9,24 +9,15 @@ describe("supportAskDue", () => {
 		expect(supportAskDue({}, NOW)).toBe(false);
 	});
 
-	it("first asks two weeks after the clock starts", () => {
-		expect(supportAskDue({ startedAt: NOW - 13 * DAY }, NOW)).toBe(false);
-		expect(supportAskDue({ startedAt: NOW - 14 * DAY }, NOW)).toBe(true);
+	it("first asks 90 days after the clock starts", () => {
+		expect(supportAskDue({ startedAt: NOW - 89 * DAY }, NOW)).toBe(false);
+		expect(supportAskDue({ startedAt: NOW - 90 * DAY }, NOW)).toBe(true);
 	});
 
-	it("asks again two weeks after it was last shown", () => {
-		const startedAt = NOW - 100 * DAY;
-		expect(supportAskDue({ startedAt, askedAt: NOW - 13 * DAY }, NOW)).toBe(false);
-		expect(supportAskDue({ startedAt, askedAt: NOW - 14 * DAY }, NOW)).toBe(true);
-	});
-
-	it("leaves someone who chose Donate for 90 days", () => {
+	it("asks again 90 days after it was last shown, whether it was dismissed or not", () => {
 		const startedAt = NOW - 365 * DAY;
-		const asked = NOW - 30 * DAY;
-		expect(supportAskDue({ startedAt, askedAt: asked, donatedAt: NOW - 89 * DAY }, NOW)).toBe(
-			false,
-		);
-		expect(supportAskDue({ startedAt, askedAt: asked, donatedAt: NOW - 90 * DAY }, NOW)).toBe(true);
+		expect(supportAskDue({ startedAt, askedAt: NOW - 89 * DAY }, NOW)).toBe(false);
+		expect(supportAskDue({ startedAt, askedAt: NOW - 90 * DAY }, NOW)).toBe(true);
 	});
 });
 
@@ -37,8 +28,8 @@ describe("normalizeSupportAskState", () => {
 
 	it("keeps good times and drops junk", () => {
 		expect(
-			normalizeSupportAskState({ startedAt: 5, askedAt: "soon", donatedAt: -1, extra: 1 }, NOW),
-		).toEqual({ startedAt: 5, askedAt: undefined, donatedAt: undefined });
+			normalizeSupportAskState({ startedAt: 5, askedAt: "soon", donatedAt: 7, extra: 1 }, NOW),
+		).toEqual({ startedAt: 5, askedAt: undefined });
 	});
 
 	it("clamps a time from a clock that ran ahead, which would put the ask off for good", () => {

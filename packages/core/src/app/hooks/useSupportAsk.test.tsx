@@ -51,7 +51,7 @@ async function mount(
 }
 
 const due = () =>
-	new Map<string, unknown>([["pref.supportAsk", { startedAt: Date.now() - 15 * DAY }]]);
+	new Map<string, unknown>([["pref.supportAsk", { startedAt: Date.now() - 91 * DAY }]]);
 const card = () => screen.queryByText("Support Bramble");
 
 describe("useSupportAsk", () => {
@@ -63,7 +63,15 @@ describe("useSupportAsk", () => {
 		expect(Date.now() - startedAt).toBeLessThan(5_000);
 	});
 
-	it("asks two weeks in, and counts it as asked the moment it shows", async () => {
+	it("waits 90 days before the first ask", async () => {
+		const store = new Map<string, unknown>([
+			["pref.supportAsk", { startedAt: Date.now() - 89 * DAY }],
+		]);
+		await mount(store);
+		expect(card()).toBeNull();
+	});
+
+	it("asks 90 days in, and counts it as asked the moment it shows", async () => {
 		const store = due();
 		await mount(store);
 		expect(card()).toBeTruthy();
@@ -81,7 +89,7 @@ describe("useSupportAsk", () => {
 		expect(card()).toBeNull();
 	});
 
-	it("opens bramble.sh/donate from Donate, and records it so the next ask waits 90 days", async () => {
+	it("opens bramble.sh/donate from Donate, and is not back on the next open", async () => {
 		const store = due();
 		await mount(store);
 		const donate = screen.getByRole("link", { name: /Donate/ });
@@ -90,7 +98,9 @@ describe("useSupportAsk", () => {
 		fireEvent.click(donate);
 		await act(async () => {});
 		expect(card()).toBeNull();
-		expect((store.get("pref.supportAsk") as { donatedAt?: number }).donatedAt).toBeTypeOf("number");
+		cleanup();
+		await mount(store);
+		expect(card()).toBeNull();
 	});
 
 	it("never asks on iOS, where App Review refuses an external tip link", async () => {

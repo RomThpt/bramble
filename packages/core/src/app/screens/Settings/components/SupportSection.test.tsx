@@ -44,7 +44,7 @@ async function mount(target: Target, store = new Map<string, unknown>()) {
 	return store;
 }
 
-const reminder = () => screen.queryByRole("button", { name: "Remind me every two weeks" });
+const reminder = () => screen.queryByRole("button", { name: "Remind me every 90 days" });
 
 describe("SupportSection", () => {
 	it("offers Ko-fi and the reminder's switch, on by default", async () => {

@@ -68,7 +68,7 @@ The vault list has one spot for a card (`VaultHomeRoute`). In order:
 2. What's new.
 3. The hosted mailbox's paid time ending (docs/mailbox-service.md, "The paid-time card"). Once the
    time has ended it can't be closed, so it holds back the cards below until it is acted on.
-4. The donation card, every two weeks (docs/support-ask.md). It asks for a moment rather than
+4. The donation card, every 90 days (docs/support-ask.md). It asks for a moment rather than
    waiting to be acted on, so it goes ahead of the two below, which could otherwise hold it back.
 5. The store review ask.
 6. The default password manager offer (extension).

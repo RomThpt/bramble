@@ -5329,8 +5329,12 @@ msgid "Remember this password, then save the emergency code on the next screen. 
 msgstr "Merken Sie sich dieses Passwort und speichern Sie anschließend den Notfallcode auf dem nächsten Bildschirm. Diese beiden sind die einzigen Zugänge zu Ihrem Tresor."
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
-msgid "Remind me every two weeks"
-msgstr "Alle zwei Wochen erinnern"
+msgid "Remind me every 90 days"
+msgstr "Alle 90 Tage erinnern"
+
+#: packages/core/src/app/screens/Settings/components/SupportSection.tsx
+#~ msgid "Remind me every two weeks"
+#~ msgstr "Alle zwei Wochen erinnern"
 
 #: packages/core/src/app/entry-modes/attachments.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx

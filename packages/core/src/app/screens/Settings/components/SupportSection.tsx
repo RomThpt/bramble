@@ -205,12 +205,12 @@ export function SupportSection() {
 			{asks && (
 				<Row
 					icon={<BellRing className="w-4 h-4 text-primary" />}
-					title={t`Remind me every two weeks`}
+					title={t`Remind me every 90 days`}
 					subtitle={t`Asks once on the vault list.`}
 				>
 					<Toggle
 						checked={prefs.supportAskEnabled}
-						label={t`Remind me every two weeks`}
+						label={t`Remind me every 90 days`}
 						onChange={(on) => void update("supportAskEnabled", on)}
 					/>
 				</Row>
