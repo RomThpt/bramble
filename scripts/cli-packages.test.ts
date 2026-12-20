@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -47,11 +47,9 @@ describe("ustar", () => {
 			assert.match(lines[1] ?? "", line("-rwxr-xr-x", 18, "bramble"));
 			assert.match(lines[2] ?? "", line("-rw-r--r--", 1300, "LICENSE"));
 			const out = join(dir, "x");
-			execFileSync("mkdir", [out]);
+			mkdirSync(out);
 			execFileSync("tar", ["-xzf", file, "-C", out]);
-			const text = execFileSync("cat", [join(out, "bramble-cli-1.2.3/bramble")], {
-				encoding: "utf8",
-			});
+			const text = readFileSync(join(out, "bramble-cli-1.2.3/bramble"), "utf8");
 			assert.equal(text, "#!/bin/sh\necho hi\n");
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
