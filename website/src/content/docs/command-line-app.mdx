@@ -1,0 +1,119 @@
+---
+title: Use Bramble from the command line
+description: Install the command-line app, use your vaults in a terminal, and read them from scripts.
+section: start
+kind: guide
+order: 11
+keywords:
+  - command line
+  - command-line app
+  - CLI
+  - terminal
+  - shell
+  - bramble-cli
+  - script
+  - scripts
+  - scripting
+  - automation
+  - apt
+  - dnf
+  - zypper
+  - Debian
+  - Ubuntu
+  - Fedora
+  - openSUSE
+  - WSL
+  - Windows Subsystem for Linux
+  - macOS
+  - Linux
+  - alpha
+  - 2FA code
+  - TOTP
+  - json
+  - BRAMBLE_MASTER_PASSWORD
+  - completions
+  - bash
+  - zsh
+  - fish
+updatedDate: 2026-12-20
+---
+
+The command-line app, `bramble`, opens your vaults in a terminal and in scripts. It runs on macOS and Linux, and on Windows through WSL. It's an alpha: it works, and it may still change before its first stable release.
+
+## Install it
+
+### macOS
+
+Download it from [bramble.sh](/), unpack it and move `bramble` to a folder on your PATH. It's one file for both Apple silicon and Intel Macs.
+
+### Debian and Ubuntu
+
+Add Bramble's APT repository and install it:
+
+```bash
+curl -fsSL https://apt.bramble.sh/keys.asc | sudo tee /usr/share/keyrings/bramble-keyring.asc > /dev/null
+curl -fsSL https://apt.bramble.sh/bramble.sources | sudo tee /etc/apt/sources.list.d/bramble.sources > /dev/null
+sudo apt update && sudo apt install bramble-cli
+```
+
+### Fedora and openSUSE
+
+On Fedora:
+
+```bash
+curl -fsSL https://apt.bramble.sh/rpm/bramble.repo | sudo tee /etc/yum.repos.d/bramble.repo > /dev/null
+sudo dnf install bramble-cli
+```
+
+On openSUSE:
+
+```bash
+sudo zypper addrepo https://apt.bramble.sh/rpm/bramble.repo
+sudo zypper install bramble-cli
+```
+
+### Other Linux distributions
+
+Download it for x86-64 or ARM from [bramble.sh](/), unpack it and move `bramble` to a folder on your PATH. It runs on any distribution with glibc 2.34 or later.
+
+### Windows
+
+Install it inside WSL with the Debian and Ubuntu commands above. There, it's a device of its own: to use the vault you have in the desktop app, [add it as a device](/docs/add-a-device).
+
+## Open a vault
+
+With the desktop app on the same computer, the command-line app opens the same vaults, with nothing to set up.
+
+Otherwise, create a vault or join one you already have:
+
+```bash
+bramble init            # a new vault on this computer
+bramble pair <code>     # join the vault of another device
+```
+
+For the code, open **Settings → Sync → Devices** on a device that has your vault and choose **Add a device**. To add another device to a vault the command-line app has, run `bramble pair --invite`.
+
+## Use it
+
+```bash
+bramble                    # pick a command
+bramble get GitHub         # show an entry
+bramble get GitHub -p      # print only its password
+bramble totp GitHub        # print its current 2FA code
+bramble add                # add an entry
+bramble import export.csv  # bring in entries from another password manager
+```
+
+A name can be the start of one, like `git` for GitHub. Leave something out in a terminal and a picker asks for it. Run `bramble --help`, or `bramble <command> --help`, for the rest.
+
+The vault locks after 15 minutes without a command, or at once with `bramble lock`. To change the wait, run `bramble config idle-lock 30` with the minutes you want, up to a day.
+
+## In scripts
+
+- `--json` prints the result as one JSON object.
+- For the master password, set `BRAMBLE_MASTER_PASSWORD`, or pass `--master-password-stdin` and send it on the first line of standard input. `--master-password` works too, but other programs can see it in the list of running processes.
+- `bramble get "API key" --password` prints just the password, ready for `$(...)`.
+
+## Shell completions
+
+The apt and dnf packages install them. With a download, they're in its `completions` folder, or print the one for your shell with `bramble completions`.
