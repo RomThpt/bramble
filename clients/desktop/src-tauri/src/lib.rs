@@ -331,6 +331,7 @@ pub fn run() {
             tray_theme,
             hide_to_tray,
             quit_app,
+            window_bounds::window_vault_shown,
             host_open::open_link,
             #[cfg(target_os = "macos")]
             otpauth::totp_handoff_take,

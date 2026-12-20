@@ -5,17 +5,30 @@
 //! `lifetime::build_main`) rather than resizing it after: the window is visible from creation, so
 //! a resize would show as a jump at every launch.
 //!
+//! The size is the open vault's. The lock screen keeps the default size, at the saved place, and
+//! the window takes the saved size once a vault is open and gives it back when it locks (see
+//! `window_vault_shown`). Resizing the lock screen moves nothing but its place.
+//!
 //! Logical pixels, so a window saved on a 2x screen comes back the same size on a 1x one. A place is
 //! kept only while a screen still shows it, or a window saved on an unplugged monitor would come
 //! back where nobody can reach it. Wayland neither reports a position nor takes one, so there it is
 //! the size alone.
 
-use std::path::PathBuf;
+use std::{
+    path::PathBuf,
+    sync::atomic::{AtomicBool, Ordering},
+};
 
 use serde::{Deserialize, Serialize};
-use tauri::{utils::config::WindowConfig, AppHandle, Manager, Monitor, WebviewWindow};
+use tauri::{
+    utils::config::WindowConfig, AppHandle, LogicalPosition, LogicalSize, Manager, Monitor,
+    WebviewWindow,
+};
 
 const FILE: &str = "window.json";
+
+/// Whether the window shows an open vault rather than the lock screen, as the webview reports it.
+static VAULT_SHOWN: AtomicBool = AtomicBool::new(false);
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 pub struct Bounds {
@@ -80,20 +93,64 @@ pub fn fit(saved: Bounds, min: (f64, f64), areas: &[Area]) -> Bounds {
     }
 }
 
+/// The bounds the window should have: the saved ones for an open vault, the default size at the
+/// saved place for the lock screen.
+pub fn wanted(saved: Bounds, vault_shown: bool, default: (f64, f64)) -> Bounds {
+    if vault_shown {
+        return saved;
+    }
+    Bounds {
+        width: default.0,
+        height: default.1,
+        maximized: false,
+        ..saved
+    }
+}
+
+/// What the window looks like now, as `save` reads it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Seen {
+    /// The screen's size, which says nothing about the size it should come back at.
+    Maximized,
+    Normal(Bounds),
+}
+
+/// What to write, given what the window looks like now and what is kept already (or the default).
+/// The lock screen moves the place and nothing else.
+pub fn to_keep(vault_shown: bool, seen: Seen, kept: Bounds) -> Option<Bounds> {
+    match (vault_shown, seen) {
+        (true, Seen::Normal(now)) => Some(now),
+        (true, Seen::Maximized) => Some(Bounds {
+            maximized: true,
+            ..kept
+        }),
+        (false, Seen::Normal(now)) => Some(Bounds {
+            x: now.x,
+            y: now.y,
+            ..kept
+        }),
+        (false, Seen::Maximized) => None,
+    }
+}
+
 /// Build the window config at the saved bounds, if there are any that still make sense.
 pub fn apply(app: &AppHandle, config: &mut WindowConfig) {
-    let Some(saved) = load(app) else { return };
-    let primary = app.primary_monitor().ok().flatten();
-    let mut monitors = app.available_monitors().unwrap_or_default();
-    if let Some(p) = &primary {
-        monitors.sort_by_key(|m| m.position() != p.position());
+    // A window rebuilt after a close (Wayland) while the vault is locked opens on the lock screen,
+    // whatever the last one showed.
+    if vault_crypto::is_locked() {
+        VAULT_SHOWN.store(false, Ordering::SeqCst);
     }
-    let areas: Vec<Area> = monitors.iter().map(area_of).collect();
+    let Some(saved) = load(app) else { return };
+    let saved = wanted(
+        saved,
+        VAULT_SHOWN.load(Ordering::SeqCst),
+        (config.width, config.height),
+    );
     let min = (
         config.min_width.unwrap_or(0.0),
         config.min_height.unwrap_or(0.0),
     );
-    let fitted = fit(saved, min, &areas);
+    let fitted = fit(saved, min, &screens(app));
     config.width = fitted.width;
     config.height = fitted.height;
     config.maximized = fitted.maximized;
@@ -104,6 +161,68 @@ pub fn apply(app: &AppHandle, config: &mut WindowConfig) {
     }
 }
 
+/// The webview opened a vault (`shown`) or went back to the lock screen. The window takes the
+/// saved size, or gives it back for the default one, keeping its place. The vault's size is saved
+/// on the way out, as a close would.
+#[tauri::command]
+pub fn window_vault_shown(window: WebviewWindow, shown: bool) {
+    if window.label() != crate::lifetime::MAIN || VAULT_SHOWN.load(Ordering::SeqCst) == shown {
+        return;
+    }
+    if !shown {
+        save(&window);
+    }
+    VAULT_SHOWN.store(shown, Ordering::SeqCst);
+    resize(&window, shown);
+}
+
+fn resize(window: &WebviewWindow, vault_shown: bool) {
+    // Full screen is the user's to leave.
+    if window.is_fullscreen().unwrap_or(false) {
+        return;
+    }
+    let app = window.app_handle();
+    let Some(config) = main_config(app) else {
+        return;
+    };
+    let target = if vault_shown {
+        match load(app) {
+            Some(saved) => saved,
+            None => return,
+        }
+    } else {
+        wanted(
+            load(app).unwrap_or_else(|| config_bounds(config)),
+            false,
+            (config.width, config.height),
+        )
+    };
+    if target.maximized {
+        let _ = window.maximize();
+        return;
+    }
+    if window.is_maximized().unwrap_or(false) {
+        let _ = window.unmaximize();
+    }
+    let place = place_of(window);
+    let here = Bounds {
+        x: place.map(|p| p.0),
+        y: place.map(|p| p.1),
+        ..target
+    };
+    let min = (
+        config.min_width.unwrap_or(0.0),
+        config.min_height.unwrap_or(0.0),
+    );
+    let fitted = fit(here, min, &screens(app));
+    let _ = window.set_size(LogicalSize::new(fitted.width, fitted.height));
+    if let (Some(x), Some(y)) = (fitted.x, fitted.y) {
+        if (Some(x), Some(y)) != (here.x, here.y) {
+            let _ = window.set_position(LogicalPosition::new(x, y));
+        }
+    }
+}
+
 /// Remember where the window is now. Not while minimised or full screen, where its size says
 /// nothing about the window someone arranged.
 pub fn save(window: &WebviewWindow) {
@@ -111,15 +230,8 @@ pub fn save(window: &WebviewWindow) {
         return;
     }
     let app = window.app_handle();
-    let bounds = if window.is_maximized().unwrap_or(false) {
-        // A maximised window is the screen's size; keep the one it had before.
-        match load(app).or_else(|| default_bounds(app)) {
-            Some(before) => Bounds {
-                maximized: true,
-                ..before
-            },
-            None => return,
-        }
+    let seen = if window.is_maximized().unwrap_or(false) {
+        Seen::Maximized
     } else {
         let (Ok(scale), Ok(size)) = (window.scale_factor(), window.inner_size()) else {
             return;
@@ -129,25 +241,44 @@ pub fn save(window: &WebviewWindow) {
             return;
         }
         let size = size.to_logical::<f64>(scale);
-        let place = if crate::lifetime::wayland() {
-            None
-        } else {
-            window
-                .outer_position()
-                .ok()
-                .map(|p| p.to_logical::<f64>(scale))
-        };
-        Bounds {
+        let place = place_of(window);
+        Seen::Normal(Bounds {
             width: size.width,
             height: size.height,
-            x: place.map(|p| p.x),
-            y: place.map(|p| p.y),
+            x: place.map(|p| p.0),
+            y: place.map(|p| p.1),
             maximized: false,
-        }
+        })
+    };
+    let Some(kept) = load(app).or_else(|| main_config(app).map(config_bounds)) else {
+        return;
+    };
+    let Some(bounds) = to_keep(VAULT_SHOWN.load(Ordering::SeqCst), seen, kept) else {
+        return;
     };
     if let Err(e) = write(app, &bounds) {
         log::warn!("window bounds not saved: {e}");
     }
+}
+
+/// The window's top-left corner in logical pixels. Wayland neither reports one nor takes one.
+fn place_of(window: &WebviewWindow) -> Option<(f64, f64)> {
+    if crate::lifetime::wayland() {
+        return None;
+    }
+    let scale = window.scale_factor().ok()?;
+    let p = window.outer_position().ok()?.to_logical::<f64>(scale);
+    Some((p.x, p.y))
+}
+
+/// Every screen's usable area, the primary first.
+fn screens(app: &AppHandle) -> Vec<Area> {
+    let primary = app.primary_monitor().ok().flatten();
+    let mut monitors = app.available_monitors().unwrap_or_default();
+    if let Some(p) = &primary {
+        monitors.sort_by_key(|m| m.position() != p.position());
+    }
+    monitors.iter().map(area_of).collect()
 }
 
 fn area_of(m: &Monitor) -> Area {
@@ -161,20 +292,22 @@ fn area_of(m: &Monitor) -> Area {
     }
 }
 
-fn default_bounds(app: &AppHandle) -> Option<Bounds> {
-    let config = app
-        .config()
+fn main_config(app: &AppHandle) -> Option<&WindowConfig> {
+    app.config()
         .app
         .windows
         .iter()
-        .find(|w| w.label == crate::lifetime::MAIN)?;
-    Some(Bounds {
+        .find(|w| w.label == crate::lifetime::MAIN)
+}
+
+fn config_bounds(config: &WindowConfig) -> Bounds {
+    Bounds {
         width: config.width,
         height: config.height,
         x: None,
         y: None,
         maximized: false,
-    })
+    }
 }
 
 fn path(app: &AppHandle) -> Option<PathBuf> {
@@ -266,6 +399,43 @@ mod tests {
             maximized: true,
         };
         assert_eq!(fit(saved, MIN, &[LAPTOP]), saved);
+    }
+
+    #[test]
+    fn the_lock_screen_takes_the_default_size_at_the_saved_place() {
+        let saved = Bounds {
+            maximized: true,
+            ..at(1000.0, 900.0, 300.0, 40.0)
+        };
+        assert_eq!(wanted(saved, true, (660.0, 700.0)), saved);
+        assert_eq!(
+            wanted(saved, false, (660.0, 700.0)),
+            at(660.0, 700.0, 300.0, 40.0)
+        );
+    }
+
+    #[test]
+    fn the_open_vault_keeps_its_size() {
+        let kept = at(1000.0, 900.0, 300.0, 40.0);
+        let now = at(1200.0, 800.0, 100.0, 50.0);
+        assert_eq!(to_keep(true, Seen::Normal(now), kept), Some(now));
+        assert_eq!(
+            to_keep(true, Seen::Maximized, kept),
+            Some(Bounds {
+                maximized: true,
+                ..kept
+            })
+        );
+    }
+
+    #[test]
+    fn the_lock_screen_keeps_only_its_place() {
+        let kept = at(1000.0, 900.0, 300.0, 40.0);
+        assert_eq!(
+            to_keep(false, Seen::Normal(at(500.0, 500.0, 100.0, 50.0)), kept),
+            Some(at(1000.0, 900.0, 100.0, 50.0))
+        );
+        assert_eq!(to_keep(false, Seen::Maximized, kept), None);
     }
 
     #[test]

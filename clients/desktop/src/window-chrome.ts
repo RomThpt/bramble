@@ -10,6 +10,7 @@
 // platform.
 
 import { invoke } from "@tauri-apps/api/core";
+import { onVaultStateChange } from "./adapters/vault-session";
 
 const isMac = navigator.userAgent.includes("Macintosh");
 
@@ -69,6 +70,16 @@ const NOT_TEXT = new Set([
 	"reset",
 	"submit",
 ]);
+
+/**
+ * The lock screen stays at the default size and an open vault takes the size it was last left at
+ * (src-tauri/src/window_bounds.rs).
+ */
+export function sizeWindowToVault(): () => void {
+	return onVaultStateChange((locked) => {
+		void invoke("window_vault_shown", { shown: !locked }).catch(() => {});
+	});
+}
 
 /**
  * Keep the tray icon legible against the panel.

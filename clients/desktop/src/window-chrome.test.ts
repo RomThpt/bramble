@@ -1,9 +1,11 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: async () => {} }));
+const invoke = vi.fn(async (..._: unknown[]) => {});
+vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
-const { ignoreStrayDrops } = await import("./window-chrome");
+const { ignoreStrayDrops, sizeWindowToVault } = await import("./window-chrome");
+const { markLocked, markUnlocked } = await import("./adapters/vault-session");
 
 beforeAll(() => ignoreStrayDrops());
 afterEach(() => {
@@ -49,5 +51,20 @@ describe("drops on the vault window", () => {
 
 	it("leave a drop a box has taken alone", () => {
 		expect(drag("<div>box</div>", "div", FILE, true)).toEqual([true, false]);
+	});
+});
+
+describe("the window's size", () => {
+	it("is the vault's once a vault opens and the default again when it locks", () => {
+		invoke.mockClear();
+		const stop = sizeWindowToVault();
+		markUnlocked();
+		markLocked();
+		stop();
+		markUnlocked();
+		expect(invoke.mock.calls).toEqual([
+			["window_vault_shown", { shown: true }],
+			["window_vault_shown", { shown: false }],
+		]);
 	});
 });
