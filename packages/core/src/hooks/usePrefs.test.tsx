@@ -150,7 +150,6 @@ describe("loading this device's switches", () => {
 		"autostartPromptDismissed",
 		"defaultManagerPromptDismissed",
 		"updateCheck",
-		"supportAskEnabled",
 		"screenCaptureBlocked",
 	] as const;
 

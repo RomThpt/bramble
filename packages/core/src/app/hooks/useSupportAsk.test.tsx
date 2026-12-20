@@ -108,13 +108,6 @@ describe("useSupportAsk", () => {
 		expect(card()).toBeNull();
 	});
 
-	it("never asks with the Settings switch off", async () => {
-		const store = due();
-		store.set("pref.supportAskEnabled", false);
-		await mount(store);
-		expect(card()).toBeNull();
-	});
-
 	it("waits while another card holds the spot, without spending the ask", async () => {
 		const store = due();
 		await mount(store, { hold: true });

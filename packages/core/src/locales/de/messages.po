@@ -1210,8 +1210,8 @@ msgid "Asks macOS to keep Bramble out of screenshots and screen sharing. Many ap
 msgstr "Bittet macOS darum, Bramble von Screenshots und Bildschirmfreigabe fernzuhalten. Viele Apps ignorieren das."
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
-msgid "Asks once on the vault list."
-msgstr "Fragt einmal auf der Tresorliste."
+#~ msgid "Asks once on the vault list."
+#~ msgstr "Fragt einmal auf der Tresorliste."
 
 #: packages/core/src/app/screens/VaultHome/VaultHome.tsx
 #~ msgid "At Risk"
@@ -5328,8 +5328,8 @@ msgid "Remember this password, then save the emergency code on the next screen. 
 msgstr "Merken Sie sich dieses Passwort und speichern Sie anschließend den Notfallcode auf dem nächsten Bildschirm. Diese beiden sind die einzigen Zugänge zu Ihrem Tresor."
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
-msgid "Remind me every 90 days"
-msgstr "Alle 90 Tage erinnern"
+#~ msgid "Remind me every 90 days"
+#~ msgstr "Alle 90 Tage erinnern"
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
 #~ msgid "Remind me every two weeks"

@@ -135,10 +135,8 @@ export const PREF_REVIEW_NUDGE = "pref.reviewNudge";
 // app/app-update.ts. The desktop keeps its own switch in its updater (shell.updates).
 const PREF_UPDATE_CHECK = "pref.updateCheck";
 const PREF_APP_UPDATE = "pref.appUpdate";
-// The every-two-weeks donation card: its clock, and the Settings switch that stops it. See
-// app/support-ask.ts.
+// The every-90-days donation card's clock. See app/support-ask.ts.
 const PREF_SUPPORT_ASK = "pref.supportAsk";
-const PREF_SUPPORT_ASK_ENABLED = "pref.supportAskEnabled";
 // Android, iOS and desktop: keep Bramble out of screenshots, recording and screen-reading
 // assistants. Read natively at launch; see docs/screen-capture-blocking.md.
 export const PREF_SCREEN_CAPTURE_BLOCKED = "pref.screenCaptureBlocked";
@@ -240,7 +238,6 @@ export interface Prefs {
 	whatsNew: WhatsNewState;
 	// When the donation card was last shown, and whether it may be.
 	supportAsk: SupportAskState;
-	supportAskEnabled: boolean;
 	// Keep this app out of screenshots and screen-reading assistants.
 	screenCaptureBlocked: boolean;
 	// Strip identifying metadata from files as they are attached.
@@ -282,7 +279,6 @@ const META_KEYS: Record<keyof Prefs, string> = {
 	appUpdate: PREF_APP_UPDATE,
 	whatsNew: PREF_WHATS_NEW,
 	supportAsk: PREF_SUPPORT_ASK,
-	supportAskEnabled: PREF_SUPPORT_ASK_ENABLED,
 	screenCaptureBlocked: PREF_SCREEN_CAPTURE_BLOCKED,
 	scrubFileMetadata: PREF_SCRUB_FILE_METADATA,
 };
@@ -353,7 +349,6 @@ const PREF_SCOPE: Record<keyof Prefs, PrefScope> = {
 	// Device: like the review ask, it is about this install, and a phone's answer should not quiet
 	// a browser.
 	supportAsk: "device",
-	supportAskEnabled: "device",
 	// Device: native code reads it at launch, before any vault is open.
 	screenCaptureBlocked: "device",
 	// Synced: it describes the vault, and attaching only happens behind an unlock.
@@ -438,7 +433,6 @@ const DEFAULT_PREFS: Prefs = {
 	appUpdate: {},
 	whatsNew: {},
 	supportAsk: {},
-	supportAskEnabled: true,
 	screenCaptureBlocked: DEFAULT_SCREEN_CAPTURE_BLOCKED,
 	scrubFileMetadata: DEFAULT_SCRUB_FILE_METADATA,
 };
@@ -564,7 +558,6 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 				w,
 				x,
 				y,
-				z,
 				sc,
 				aa,
 				ab,
@@ -606,7 +599,6 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 				storage.getMeta<boolean>(PREF_COPY_TOTP_ON_FILL),
 				storage.getMeta<unknown>(PREF_WHATS_NEW),
 				storage.getMeta<unknown>(PREF_SUPPORT_ASK),
-				storage.getMeta<boolean>(PREF_SUPPORT_ASK_ENABLED),
 				storage.getMeta<boolean>(PREF_SCREEN_CAPTURE_BLOCKED),
 				storage.getMeta<unknown>(PREF_AUTOFILL_TRIGGER),
 				storage.getMeta<unknown>(PREF_AUTOFILL_DENSITY),
@@ -662,7 +654,6 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 				// (markFreshInstall): `vaults.length` is in this effect's dependencies.
 				whatsNew: normalizeWhatsNewState(x),
 				supportAsk: normalizeSupportAskState(y, now),
-				supportAskEnabled: typeof z === "boolean" ? z : true,
 				screenCaptureBlocked: typeof sc === "boolean" ? sc : DEFAULT_SCREEN_CAPTURE_BLOCKED,
 			}));
 			setLoaded(true);

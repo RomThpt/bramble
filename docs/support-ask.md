@@ -6,7 +6,7 @@ on Signal's donation prompts; the schedule and the copy are Bramble's own.
 
 Code: `packages/core/src/app/support-ask.ts` (the schedule), `app/hooks/useSupportAsk.ts`,
 `app/components/SupportCard.tsx`, and Settings → About → Support
-(`Settings/components/SupportSection.tsx`): a **Donate** row to the same page, and the switch.
+(`Settings/components/SupportSection.tsx`): a **Donate** row to the same page.
 
 ## When it shows
 
@@ -22,7 +22,6 @@ Code: `packages/core/src/app/support-ask.ts` (the schedule), `app/hooks/useSuppo
   the review ask and the default manager offer, so a card someone leaves open can't keep it away
   for good. Answering it leaves the spot empty until the next open, and iOS's own review prompt
   waits while it is up.
-- **Off** with **Remind me every 90 days** in Settings → About → Support.
 
 ## Where
 
@@ -31,8 +30,9 @@ for an external tip link under guideline 3.1.1, even on an About page, and in-ap
 only route it accepts. `SUPPORT_URL` in `support-ask.ts` is the capability, as `STORE_REVIEW_URL`
 is for the review ask: a target without a URL never asks, and has no Support section in Settings.
 
-Until 2026-12-20 that section also listed Ko-fi and the crypto wallets with QR codes, and the
-wallets showed on iOS too. They are on bramble.sh/donate alone now.
+Until 2026-12-20 that section also listed Ko-fi and the crypto wallets with QR codes (on iOS
+too), and had a switch that turned the card off. The wallets are on bramble.sh/donate alone now,
+and there is no switch: the X dismisses the card until its next 90 days.
 
 ## Privacy
 

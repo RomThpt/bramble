@@ -17,7 +17,7 @@ export interface SupportAsk {
 /**
  * The donation card, once every 90 days, on an open where `hold` is false (no other card is
  * showing, coming, or was closed). It stays up from the moment it appears until it is answered.
- * Null on iOS and with the Settings switch off. See docs/support-ask.md.
+ * Null on iOS. See docs/support-ask.md.
  */
 export function useSupportAsk(hold: boolean): SupportAsk | null {
 	const { target } = usePlatform();
@@ -35,8 +35,7 @@ export function useSupportAsk(hold: boolean): SupportAsk | null {
 			void update("supportAsk", { ...state.current, startedAt: Date.now() });
 	}, [loaded, url, started, update]);
 
-	const due =
-		loaded && prefs.supportAskEnabled && supportAskDue(prefs.supportAsk, Date.now()) && !hold;
+	const due = loaded && supportAskDue(prefs.supportAsk, Date.now()) && !hold;
 	if (!url || phase === "answered" || (phase === "waiting" && !due)) return null;
 	return {
 		url,

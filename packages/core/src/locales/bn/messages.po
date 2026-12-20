@@ -1210,8 +1210,8 @@ msgid "Asks macOS to keep Bramble out of screenshots and screen sharing. Many ap
 msgstr "Bramble-কে স্ক্রিনশট ও স্ক্রিন শেয়ারিং থেকে দূরে রাখতে macOS-কে অনুরোধ জানায়। অনেক অ্যাপ এটি উপেক্ষা করে।"
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
-msgid "Asks once on the vault list."
-msgstr "ভল্ট তালিকায় একবার জিজ্ঞাসা করে।"
+#~ msgid "Asks once on the vault list."
+#~ msgstr "ভল্ট তালিকায় একবার জিজ্ঞাসা করে।"
 
 #: packages/core/src/app/screens/VaultHome/VaultHome.tsx
 #~ msgid "At Risk"
@@ -5328,8 +5328,8 @@ msgid "Remember this password, then save the emergency code on the next screen. 
 msgstr "এই পাসওয়ার্ডটি মনে রাখুন, তারপর পরের স্ক্রিনে জরুরি কোডটি সংরক্ষণ করুন। আপনার ভল্টে প্রবেশের একমাত্র উপায় এগুলোই।"
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
-msgid "Remind me every 90 days"
-msgstr "প্রতি 90 দিনে মনে করিয়ে দিন"
+#~ msgid "Remind me every 90 days"
+#~ msgstr "প্রতি 90 দিনে মনে করিয়ে দিন"
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
 #~ msgid "Remind me every two weeks"

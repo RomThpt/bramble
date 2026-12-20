@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures";
 import { backgroundWorker, createVault, openPopup } from "./helpers";
 
 // The every-90-days donation card in the real build (docs/support-ask.md): nothing on a fresh
-// install, the card once due, dismissing it, Donate to bramble.sh/donate, and the Settings switch.
+// install, the card once due, dismissing it, and Donate to bramble.sh/donate.
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -66,23 +66,4 @@ test("asks once every 90 days, from the vault list", async ({ context, extension
 	const afterDonate = await open(context, extensionId);
 	await expect(card(afterDonate)).toHaveCount(0);
 	await afterDonate.close();
-
-	// Switched off in Settings, a due ask never shows.
-	await makeDue(sw);
-	const settings = await open(context, extensionId);
-	await settings.getByRole("button", { name: "Dismiss" }).click();
-	await settings.getByRole("button", { name: "Settings" }).click();
-	await settings.getByRole("button", { name: "About", exact: true }).click();
-	await settings.getByRole("button", { name: "Remind me every 90 days" }).click();
-	await expect(settings.getByRole("button", { name: "Remind me every 90 days" })).toHaveAttribute(
-		"aria-pressed",
-		"false",
-	);
-	await settings.close();
-	await makeDue(sw);
-	const off = await open(context, extensionId);
-	// The popup reopens where it was left, Settings here.
-	await off.getByRole("button", { name: "Go to vault" }).click();
-	await expect(off.getByText(/Your vault is empty/i)).toBeVisible();
-	await expect(card(off)).toHaveCount(0);
 });
