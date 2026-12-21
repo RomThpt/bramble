@@ -16,6 +16,8 @@
 	"Also add entries that look like ones already here (the same login in another shape), which are otherwise left out": "Also add entries that look like ones already here (the same login in another shape), which are otherwise left out",
 	"Arguments:": "Arguments:",
 	"Asked for in a terminal when left out": "Asked for in a terminal when left out",
+	"Bramble {version} is out. Get it from your package manager.": "Bramble {version} is out. Get it from your package manager.",
+	"Bramble {version} is out. Get it with {command}.": "Bramble {version} is out. Get it with {command}.",
 	"Bramble {version} is out. Update with `bramble update`.": "Bramble {version} is out. Update with `bramble update`.",
 	"Can't replace {path}: {error}. If it was installed with sudo, run `sudo bramble update`.": "Can't replace {path}: {error}. If it was installed with sudo, run `sudo bramble update`.",
 	"Change an entry's fields": "Change an entry's fields",

@@ -16,6 +16,8 @@
 	"Also add entries that look like ones already here (the same login in another shape), which are otherwise left out": "এমন এন্ট্রিও যোগ করুন যা এখানে থাকা এন্ট্রির মতো দেখায় (অন্য রূপে একই লগইন), যা নইলে বাদ পড়ে যেত",
 	"Arguments:": "আর্গুমেন্ট:",
 	"Asked for in a terminal when left out": "টার্মিনালে বাদ দিলে যা জিজ্ঞাসা করা হয়",
+	"Bramble {version} is out. Get it from your package manager.": "Bramble {version} প্রকাশিত হয়েছে। আপনার প্যাকেজ ম্যানেজার থেকে সংগ্রহ করুন।",
+	"Bramble {version} is out. Get it with {command}.": "Bramble {version} প্রকাশিত হয়েছে। {command} দিয়ে সংগ্রহ করুন।",
 	"Bramble {version} is out. Update with `bramble update`.": "Bramble {version} প্রকাশিত হয়েছে। `bramble update` দিয়ে আপডেট করুন।",
 	"Can't replace {path}: {error}. If it was installed with sudo, run `sudo bramble update`.": "{path} প্রতিস্থাপন করা যাচ্ছে না: {error}। এটি sudo দিয়ে ইনস্টল করা হয়ে থাকলে `sudo bramble update` চালান।",
 	"Change an entry's fields": "এন্ট্রির ফিল্ড পরিবর্তন করুন",

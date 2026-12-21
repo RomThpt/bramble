@@ -16,6 +16,8 @@
 	"Also add entries that look like ones already here (the same login in another shape), which are otherwise left out": "Aggiungere anche le voci che sembrano già presenti (le stesse credenziali in un'altra forma), che altrimenti vengono escluse",
 	"Arguments:": "Argomenti:",
 	"Asked for in a terminal when left out": "Richiesto in un terminale se omesso",
+	"Bramble {version} is out. Get it from your package manager.": "È disponibile Bramble {version}. Lo scarichi dal suo package manager.",
+	"Bramble {version} is out. Get it with {command}.": "È disponibile Bramble {version}. Lo scarichi con {command}.",
 	"Bramble {version} is out. Update with `bramble update`.": "È disponibile Bramble {version}. Aggiorni con `bramble update`.",
 	"Can't replace {path}: {error}. If it was installed with sudo, run `sudo bramble update`.": "Impossibile sostituire {path}: {error}. Se è stato installato con sudo, esegua `sudo bramble update`.",
 	"Change an entry's fields": "Modificare i campi di una voce",

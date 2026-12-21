@@ -808,13 +808,17 @@ signed for its version and in the public Sigsum log, from a manifest everyone ge
 - **Package managers own their installs.** A binary under `/usr` (not `/usr/local`), `/bin`,
   `/nix`, `/snap` or a Homebrew prefix (`Cellar`, `/opt/homebrew`, `linuxbrew`) isn't replaced:
   `bramble update` names the command that updates it (`apt`, `dnf`, `zypper`, `brew`, or "your
-  package manager"), and the daily check below never runs for it.
+  package manager"). The daily check below runs for it too (user's call, 2026-12-20), and its
+  notice says to get the new version there instead of naming `bramble update`.
 - **The daily check.** At a terminal only (standard error a terminal, no `--json`), at most once a
   day (an hour after a failure, as the desktop app), the command starts a detached `bramble update
   --background` that fetches the manifest and records the newest version in
   `update-check.json` in the CLI's own folder; it adds nothing to the command's time. When that
   version is newer, a command at a terminal says so on standard error, at most once a day: "Bramble
-  X is out. Update with `bramble update`." Never in scripts. `BRAMBLE_NO_UPDATE_CHECK=1` turns it
+  X is out. Update with `bramble update`.", or for a package manager's install "Get it with `sudo
+  apt update && sudo apt upgrade`." (or "from your package manager"). Never in scripts. The
+  manifest is committed as the release publishes, so the apt and dnf repositories may trail the
+  notice by as long as their approval takes. `BRAMBLE_NO_UPDATE_CHECK=1` turns it
   off. The privacy page lists it with the apps' update checks.
 - **At release.** The macOS signing job (approved in `cli-release`) also receives the Linux tarballs,
   and once the macOS one is signed it signs each tarball's statement with the update key

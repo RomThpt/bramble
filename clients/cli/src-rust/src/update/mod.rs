@@ -354,37 +354,47 @@ fn due(state: &State, now: u64) -> bool {
     now < last || now - last >= wait
 }
 
-/// The line a command adds at a terminal when a newer release is out, at most once a day.
-fn notice(state: &State, now: u64) -> Option<String> {
+/// The line a command adds at a terminal when a newer release is out, at most once a day: how to
+/// update for an install of our own, and where to get it for a package manager's.
+fn notice(state: &State, now: u64, owner: &Owner) -> Option<String> {
     let told_today = state.told <= now && now - state.told < DAY;
-    (verify::is_newer(&state.newest, CURRENT) && !told_today).then(|| {
-        tr_with(
+    if !verify::is_newer(&state.newest, CURRENT) || told_today {
+        return None;
+    }
+    let version = ("version", state.newest.as_str());
+    Some(match owner {
+        Owner::Itself => tr_with(
             "Bramble {version} is out. Update with `bramble update`.",
-            &[("version", &state.newest)],
-        )
+            &[version],
+        ),
+        Owner::PackageManager(Some(command)) => tr_with(
+            "Bramble {version} is out. Get it with {command}.",
+            &[version, ("command", &format!("`{command}`"))],
+        ),
+        Owner::PackageManager(None) => tr_with(
+            "Bramble {version} is out. Get it from your package manager.",
+            &[version],
+        ),
     })
 }
 
 /// After a command at a terminal: says when a newer release is out, and once a day starts a
 /// detached `bramble update --background` to find out, so the command never waits on the network.
-/// Never with `--json`, in a script, for a package manager's install, or with `BRAMBLE_NO_UPDATE_CHECK`.
+/// Never with `--json`, in a script, or with `BRAMBLE_NO_UPDATE_CHECK`.
 pub fn after_command(json: bool) {
     let off = std::env::var_os(NO_CHECK_ENV).is_some_and(|v| !v.is_empty());
     if json || off || !std::io::stderr().is_terminal() {
         return;
     }
     let Ok(exe) = this_program() else { return };
-    if owner(&exe) != Owner::Itself
-        || verify::this_platform().is_none()
-        || !Trust::release().has_update_key()
-    {
+    if verify::this_platform().is_none() || !Trust::release().has_update_key() {
         return;
     }
     let Some(path) = state_path() else { return };
     let mut state = load(&path);
     let now = now();
     let mut changed = false;
-    if let Some(line) = notice(&state, now) {
+    if let Some(line) = notice(&state, now, &owner(&exe)) {
         eprintln!("{line}");
         state.told = now;
         changed = true;
@@ -469,24 +479,45 @@ mod tests {
 
     #[test]
     fn says_so_once_a_day_and_only_for_a_newer_release() {
+        let us = Owner::Itself;
         let newer = State {
             newest: "999.0.0".into(),
             ..State::default()
         };
-        assert!(notice(&newer, 5 * DAY).unwrap().contains("999.0.0"));
+        assert_eq!(
+            notice(&newer, 5 * DAY, &us).unwrap(),
+            "Bramble 999.0.0 is out. Update with `bramble update`."
+        );
         let told = State {
             told: 5 * DAY,
             ..newer
         };
-        assert_eq!(notice(&told, 6 * DAY - 1), None);
-        assert!(notice(&told, 6 * DAY).is_some());
+        assert_eq!(notice(&told, 6 * DAY - 1, &us), None);
+        assert!(notice(&told, 6 * DAY, &us).is_some());
         for newest in [CURRENT, "0.0.1", "", "nonsense"] {
             let state = State {
                 newest: newest.into(),
                 ..State::default()
             };
-            assert_eq!(notice(&state, DAY), None, "{newest}");
+            assert_eq!(notice(&state, DAY, &us), None, "{newest}");
         }
+    }
+
+    #[test]
+    fn a_package_managers_install_hears_of_it_too_and_where_to_get_it() {
+        let newer = State {
+            newest: "999.0.0".into(),
+            ..State::default()
+        };
+        let apt = Owner::PackageManager(Some("sudo apt update && sudo apt upgrade"));
+        assert_eq!(
+            notice(&newer, DAY, &apt).unwrap(),
+            "Bramble 999.0.0 is out. Get it with `sudo apt update && sudo apt upgrade`."
+        );
+        assert_eq!(
+            notice(&newer, DAY, &Owner::PackageManager(None)).unwrap(),
+            "Bramble 999.0.0 is out. Get it from your package manager."
+        );
     }
 
     #[test]
