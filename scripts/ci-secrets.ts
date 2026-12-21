@@ -248,18 +248,47 @@ if (dryRun) {
 
 const me = execFileSync("gh", ["api", "user", "--jq", ".id"], { encoding: "utf8" }).trim();
 
+/** Whether `env` already waits for you, and lets you approve your own runs. */
+function guardedByMe(env: string): boolean {
+	try {
+		const current = JSON.parse(
+			execFileSync("gh", ["api", `repos/${REPO}/environments/${env}`], {
+				encoding: "utf8",
+				stdio: ["ignore", "pipe", "ignore"],
+			}),
+		) as {
+			protection_rules?: {
+				type: string;
+				prevent_self_review?: boolean;
+				reviewers?: { reviewer?: { id?: number } }[];
+			}[];
+		};
+		return (current.protection_rules ?? []).some(
+			(rule) =>
+				rule.type === "required_reviewers" &&
+				rule.prevent_self_review === false &&
+				(rule.reviewers ?? []).some((r) => String(r.reviewer?.id) === me),
+		);
+	} catch {
+		return false;
+	}
+}
+
 for (const { env, secrets } of plans) {
 	// Reviewers first, before any secret lands: an environment that holds a key and nobody has
-	// to approve is exactly the state this whole migration exists to avoid, even briefly.
-	execFileSync("gh", ["api", "-X", "PUT", `repos/${REPO}/environments/${env}`, "--input", "-"], {
-		input: JSON.stringify({
-			reviewers: [{ type: "User", id: Number(me) }],
-			// A solo maintainer approves their own dispatches; on, nothing could ever ship.
-			prevent_self_review: false,
-		}),
-		stdio: ["pipe", "ignore", "inherit"],
-	});
-	console.log(`${env}: reviewer set`);
+	// to approve is exactly the state this whole migration exists to avoid, even briefly. Set only
+	// when missing, since changing an environment takes a token with Administration permission.
+	const guarded = guardedByMe(env);
+	if (!guarded)
+		execFileSync("gh", ["api", "-X", "PUT", `repos/${REPO}/environments/${env}`, "--input", "-"], {
+			input: JSON.stringify({
+				reviewers: [{ type: "User", id: Number(me) }],
+				// A solo maintainer approves their own dispatches; on, nothing could ever ship.
+				prevent_self_review: false,
+			}),
+			stdio: ["pipe", "ignore", "inherit"],
+		});
+	console.log(`${env}: ${guarded ? "you are already its reviewer" : "reviewer set"}`);
 
 	for (const [name, source] of Object.entries(secrets)) {
 		const value = source.read();
