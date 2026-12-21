@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createPrivateKey, generateKeyPairSync } from "node:crypto";
+import { createHash, createPrivateKey, generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
@@ -10,7 +10,9 @@ import {
 	cliTarballs,
 	cliUpdateStatement,
 	manifestText,
+	proofKeyHash,
 	publicHex,
+	SIGSUM_KEYS,
 	signStatement,
 	updateKey,
 	updateKeys,
@@ -42,10 +44,14 @@ const tarballs = {
 	"linux-amd64": Buffer.from("amd"),
 	"linux-arm64": Buffer.from("arm"),
 } satisfies Record<CliPlatform, Buffer>;
+// Sigsum's test key, as in the desktop's update-log fixture; a leaf line names a key by its SHA-256.
+const LOG_KEY = "da63dbb79f88b4d86babf13f119b05fd85ab124a606817489fb904c94fa08e29";
+const leaf = (key: string, what: string) =>
+	`version=2\nleaf=${createHash("sha256").update(Buffer.from(key, "hex")).digest("hex")} ${what}\n`;
 const proofs = {
-	"macos-universal": "version=2\nmac\n",
-	"linux-amd64": "version=2\namd\n",
-	"linux-arm64": "version=2\narm\n",
+	"macos-universal": leaf(LOG_KEY, "mac"),
+	"linux-amd64": leaf(LOG_KEY, "amd"),
+	"linux-arm64": leaf(LOG_KEY, "arm"),
 } satisfies Record<CliPlatform, string>;
 
 /** The release folder as publish receives it. */
@@ -72,7 +78,7 @@ test("a manifest the release writes passes its own check", () => {
 	);
 	const files = folder("0.2.0");
 	assert.deepEqual(
-		cliManifestProblems(manifest, "0.2.0", (n) => files.get(n), [publicHex(key)], true),
+		cliManifestProblems(manifest, "0.2.0", (n) => files.get(n), [publicHex(key)], [LOG_KEY]),
 		[],
 	);
 	// Written as the repository formats JSON, and read back the same.
@@ -85,7 +91,7 @@ test("refuses a manifest the binary would refuse", () => {
 	const good = cliManifest("0.2.0", tarballs, proofs, key);
 	const files = folder("0.2.0");
 	const problems = (m: typeof good, keys = [publicHex(key)], version = "0.2.0") =>
-		cliManifestProblems(m, version, (n) => files.get(n), keys, true);
+		cliManifestProblems(m, version, (n) => files.get(n), keys, [LOG_KEY]);
 
 	const stranger = generateKeyPairSync("ed25519").privateKey;
 	assert.match(problems(good, [publicHex(stranger)]).join(), /not signed by a key/);
@@ -111,8 +117,32 @@ test("refuses a manifest the binary would refuse", () => {
 	assert.match(problems(unproven).join(), /linux-arm64: its Sigsum proof/);
 	// A dry run logs nothing, so its manifest carries no proofs and is checked without them.
 	assert.deepEqual(
-		cliManifestProblems(unproven, "0.2.0", (n) => files.get(n), [publicHex(key)], false),
+		cliManifestProblems(unproven, "0.2.0", (n) => files.get(n), [publicHex(key)]),
 		[],
+	);
+
+	// Logged, but under a key installs don't trust: a wrong SIGSUM_SIGNING_KEY in CI.
+	const strangerLog = "1".repeat(64);
+	const misLogged = cliManifest(
+		"0.2.0",
+		tarballs,
+		{ ...proofs, "linux-amd64": leaf(strangerLog, "amd") },
+		key,
+	);
+	const misFiles = folder("0.2.0");
+	misFiles.set(
+		`${cliTarballs("0.2.0")["linux-amd64"]}.proof`,
+		Buffer.from(leaf(strangerLog, "amd")),
+	);
+	assert.match(
+		cliManifestProblems(
+			misLogged,
+			"0.2.0",
+			(n) => misFiles.get(n),
+			[publicHex(key)],
+			[LOG_KEY],
+		).join(),
+		/linux-amd64: its Sigsum proof isn't signed with a key in/,
 	);
 
 	const partial = structuredClone(good) as { platforms: Record<string, unknown> };
@@ -120,10 +150,23 @@ test("refuses a manifest the binary would refuse", () => {
 	assert.match(problems(partial as typeof good).join(), /linux-arm64: missing/);
 });
 
-test("reads only keys from update-keys.txt, and the file parses", () => {
+test("reads only keys from the key lists, and both parse", () => {
 	assert.deepEqual(updateKeys("# a comment\nabc update key\n\n# another\ndef\n"), ["abc", "def"]);
-	for (const key of updateKeys(readFileSync(CLI_UPDATE_KEYS, "utf8")))
-		assert.match(key, /^[0-9a-f]{64}$/);
+	for (const list of [CLI_UPDATE_KEYS, SIGSUM_KEYS])
+		for (const key of updateKeys(readFileSync(list, "utf8"))) assert.match(key, /^[0-9a-f]{64}$/);
+	assert.equal(updateKeys(readFileSync(SIGSUM_KEYS, "utf8")).length, 2);
+});
+
+test("names the key a real Sigsum proof is signed with", () => {
+	const proof = readFileSync(
+		new URL("../clients/desktop/src-tauri/fixtures/update-log/fixture.txt.proof", import.meta.url),
+		"utf8",
+	);
+	assert.equal(
+		proofKeyHash(proof),
+		createHash("sha256").update(Buffer.from(LOG_KEY, "hex")).digest("hex"),
+	);
+	assert.equal(proofKeyHash("version=2\n"), undefined);
 });
 
 test("takes only an Ed25519 key as the update key", () => {

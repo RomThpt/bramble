@@ -90,6 +90,7 @@ import {
 	cliTarballs,
 	manifestText,
 	publicHex,
+	SIGSUM_KEYS,
 	updateKey,
 	updateKeys,
 } from "./cli-update.ts";
@@ -2742,7 +2743,8 @@ function signCliUpdate(version: string): void {
 		const at = [CLI_MACOS_SIGNED, CLI_LINUX_HANDOFF].map((d) => join(d, name)).find(existsSync);
 		return at ? readFileSync(at) : undefined;
 	};
-	const problems = cliManifestProblems(manifest, version, file, keys, !dryRun);
+	const logKeys = dryRun ? undefined : updateKeys(readFileSync(SIGSUM_KEYS, "utf8"));
+	const problems = cliManifestProblems(manifest, version, file, keys, logKeys);
 	if (problems.length) fail(`the update manifest is wrong:\n  ${problems.join("\n  ")}`);
 	writeFileSync(join(CLI_MACOS_SIGNED, CLI_UPDATE_ASSET), manifestText(manifest));
 	console.log(
@@ -2795,7 +2797,7 @@ async function runnerPublishCli(version: string, tag: string): Promise<void> {
 		version,
 		(name) => (expected.includes(name) ? readFileSync(join(CLI_RELEASE_DIR, name)) : undefined),
 		updateKeys(readFileSync(CLI_UPDATE_KEYS, "utf8")),
-		!dryRun,
+		dryRun ? undefined : updateKeys(readFileSync(SIGSUM_KEYS, "utf8")),
 	);
 	if (problems.length) fail(`${CLI_UPDATE_ASSET} is wrong:\n  ${problems.join("\n  ")}`);
 	// A stage in the crate's Cargo.toml ("alpha") makes this a pre-release, titled and opened so.

@@ -14,6 +14,8 @@ import {
 import { packageNames } from "./cli-packages.ts";
 
 export const CLI_UPDATE_KEYS = "clients/cli/src-rust/update-keys.txt";
+/** The Sigsum leaf keys `bramble update` checks proofs against: the desktop app's list. */
+export const SIGSUM_KEYS = "clients/desktop/src-tauri/sigsum-keys.txt";
 export const CLI_MANIFEST = "updates/cli/latest.json";
 /** The manifest's name on the release. */
 export const CLI_UPDATE_ASSET = "update.json";
@@ -45,7 +47,8 @@ export function cliUpdateStatement(version: string, platform: string, sha256: st
 	return `bramble-cli update\n${version}\n${platform}\n${sha256}\n`;
 }
 
-/** The hex keys in update-keys.txt: the first word of every line that isn't a comment. */
+/** The hex keys in a key list (update-keys.txt, sigsum-keys.txt): the first word of every line
+ * that isn't a comment. */
 export function updateKeys(list: string): string[] {
 	return list
 		.split("\n")
@@ -85,6 +88,11 @@ function verifies(publicKeyHex: string, statement: string, signature: string): b
 }
 
 const sha256 = (bytes: Buffer): string => createHash("sha256").update(bytes).digest("hex");
+
+/** The SHA-256, in hex, of the key a Sigsum proof's leaf is signed with (`leaf=<hash> <sig>`). */
+export function proofKeyHash(proof: string): string | undefined {
+	return /^leaf=([0-9a-f]{64}) /m.exec(proof)?.[1];
+}
 
 /** Each platform's tarball name for `version`. */
 export function cliTarballs(version: string): Record<CliPlatform, string> {
@@ -128,15 +136,17 @@ export function manifestText(manifest: CliManifest): string {
 
 /**
  * What's wrong with `manifest` as the release `version` of `file`'s tarballs, under the keys in
- * update-keys.txt: what `bramble update` would refuse, bar the Sigsum proof's own check, which
- * the log's tooling made. With `proofs`, each must be the tarball's `.proof` file.
+ * update-keys.txt: what `bramble update` would refuse, bar the Sigsum proof's inclusion and
+ * witnesses, which the log's own tooling checked. With `logKeys` (sigsum-keys.txt; left out on a
+ * dry run, which logs nothing), each proof must be the tarball's `.proof` file and signed with one
+ * of them, or every install would refuse the update.
  */
 export function cliManifestProblems(
 	manifest: CliManifest,
 	version: string,
 	file: (name: string) => Buffer | undefined,
 	keys: string[],
-	proofs: boolean,
+	logKeys?: string[],
 ): string[] {
 	const problems: string[] = [];
 	if (manifest.version !== version) problems.push(`it is for ${manifest.version}`);
@@ -160,8 +170,12 @@ export function cliManifestProblems(
 		const statement = cliUpdateStatement(version, platform, sha256(bytes));
 		if (!keys.some((k) => verifies(k, statement, build.signature)))
 			problems.push(`${platform}: not signed by a key in ${CLI_UPDATE_KEYS}`);
-		if (proofs && build.sigsum_proof !== file(`${name}.proof`)?.toString("utf8"))
+		if (!logKeys) continue;
+		if (build.sigsum_proof !== file(`${name}.proof`)?.toString("utf8"))
 			problems.push(`${platform}: its Sigsum proof isn't ${name}.proof`);
+		const signer = proofKeyHash(build.sigsum_proof);
+		if (!signer || !logKeys.some((k) => sha256(Buffer.from(k, "hex")) === signer))
+			problems.push(`${platform}: its Sigsum proof isn't signed with a key in ${SIGSUM_KEYS}`);
 	}
 	return problems;
 }
