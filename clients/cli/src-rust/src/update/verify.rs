@@ -282,6 +282,24 @@ mod tests {
         assert!(check(LOGGED, &unproven, "0.2.0", "linux-amd64", &trust()).is_err());
     }
 
+    /// The release signs in Node (scripts/cli-update.ts), and its test pins the same signature
+    /// for the same seed and statement, so the two can't drift apart.
+    #[test]
+    fn signs_the_statement_the_release_signs() {
+        let key = update_key();
+        let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        assert_eq!(
+            hex(key.verifying_key().as_bytes()),
+            "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c"
+        );
+        let signature = key.sign(statement("0.2.0", "linux-amd64", &"ab".repeat(32)).as_bytes());
+        assert_eq!(
+            hex(&signature.to_bytes()),
+            "83a3067e7d03053293231badeb8a933b9a5951c29c498e1540399513383c403f\
+             ecca7efd45ce43a2b1c59cb637619b5e34e48babd762bd2de4d89f0916dc8904"
+        );
+    }
+
     #[test]
     fn versions_compare_as_numbers_and_only_upwards() {
         assert!(is_newer("0.2.0", "0.1.0"));
