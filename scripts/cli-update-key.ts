@@ -25,7 +25,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { releaseIdentity, touchIdRecipient, yubiKeyRecipient } from "./age-yubikey-identity.ts";
+import { releaseIdentity, releaseRecipients } from "./age-yubikey-identity.ts";
 import { CLI_UPDATE_KEYS, publicHex, updateKey, updateKeys } from "./cli-update.ts";
 
 const WRAPPERS = join(homedir(), ".config/bramble");
@@ -40,16 +40,17 @@ const fail = (message: string): never => {
 
 if (existsSync(WRAPPED) || existsSync(OFFLINE))
 	fail(`${WRAPPED} or its offline copy exists already: one update key is enough.`);
-let yubiKey = "";
+// The YubiKey, post-quantum where it has a hybrid slot, and Touch ID where this Mac's key is the same
+// kind (docs/release-signing.md); the YubiKey opens it either way.
+let recipients: string[] = [];
 try {
-	yubiKey = yubiKeyRecipient();
+	const picked = releaseRecipients();
+	for (const note of picked.notes) console.error(`note: ${note}`);
+	recipients = picked.recipients;
 } catch (e) {
 	fail(`${(e as Error).message}\nThe key is wrapped for the YubiKey: plug it in.`);
 }
-// Touch ID as well, where this Mac has it (docs/release-signing.md, "Touch ID instead of the
-// YubiKey"); the YubiKey opens it either way.
-const touchId = touchIdRecipient();
-const recipients = [yubiKey, ...(touchId ? [touchId] : [])];
+const touchId = recipients.length > 1;
 if (updateKeys(readFileSync(KEY_LIST, "utf8")).length)
 	fail(`${CLI_UPDATE_KEYS} lists a key already; adding one is a rotation (docs/cli.md)`);
 

@@ -18,10 +18,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	releaseIdentity,
+	releaseRecipients,
 	SE_IDENTITY,
 	touchIdIdentity,
 	touchIdRecipient,
-	yubiKeyRecipient,
 } from "./age-yubikey-identity.ts";
 import { KEY_AGE } from "./desktop-signing-key.ts";
 import { notifyYubiKeyTouch } from "./yubikey-notify.ts";
@@ -31,26 +31,34 @@ const fail = (message: string): never => {
 	process.exit(1);
 };
 
-const touchId = touchIdRecipient();
-if (!touchId)
-	fail(
-		`no Touch ID identity at ${SE_IDENTITY}. Create it once with:\n` +
-			`  brew install age-plugin-se && age-plugin-se keygen --access-control any-biometry -o ${SE_IDENTITY}`,
-	);
 const args = process.argv.slice(2);
 const from = args[0] === "--from" ? args[1] : undefined;
 if (args[0] === "--from" && (!from || args.length !== 3))
 	fail("usage: pnpm keys:touch-id --from <offline copy> <file to write>");
 if (from && !existsSync(from)) fail(`no ${from}`);
-let yubiKey = "";
+// The YubiKey, post-quantum where it has a hybrid slot, and Touch ID where this Mac's key is the
+// same kind: age refuses a file for both kinds (age-yubikey-identity.ts, pickRecipients).
+let recipients: string[] = [];
 try {
-	yubiKey = yubiKeyRecipient();
+	const picked = releaseRecipients();
+	for (const note of picked.notes) console.error(`note: ${note}`);
+	recipients = picked.recipients;
 } catch (e) {
 	fail(
 		`${(e as Error).message}\nRe-wrapping needs the YubiKey this once, ` +
-			(from ? "as the second recipient." : "to open the current file."),
+			(from ? "as a recipient." : "to open the current file."),
 	);
 }
+const withTouchId = recipients.length > 1;
+// Adding Touch ID is this script's point; restoring from an offline copy works without it.
+if (!withTouchId && !from)
+	fail(
+		touchIdRecipient()
+			? "Touch ID can't be added: its key isn't post-quantum like the YubiKey's slot. Make one with\n" +
+					`  age-plugin-se keygen --pq --access-control any-biometry -o ${SE_IDENTITY}`
+			: `no Touch ID identity at ${SE_IDENTITY}. Create it once with:\n` +
+					`  brew install age-plugin-se && age-plugin-se keygen --pq --access-control any-biometry -o ${SE_IDENTITY}`,
+	);
 const files = from ? [args[2] as string] : args.length ? args : [KEY_AGE];
 
 const tmp = mkdtempSync(join(tmpdir(), "bramble-touchid-"));
@@ -69,13 +77,17 @@ try {
 			maxBuffer: 1 << 24,
 		});
 		const next = `${file}.touchid.tmp`;
-		execFileSync("age", ["-e", "-r", yubiKey, "-r", touchId as string, "-o", next], {
+		execFileSync("age", ["-e", ...recipients.flatMap((r) => ["-r", r]), "-o", next], {
 			input: plaintext,
 		});
 		// age -o follows the umask (0644 here); the originals are owner-only.
 		chmodSync(next, 0o600);
-		console.error(`Approve with Touch ID to check ${next} opens.`);
-		const check = execFileSync("age", ["-d", "-i", touchOnly, next], {
+		console.error(
+			withTouchId
+				? `Approve with Touch ID to check ${next} opens.`
+				: `Touch the YubiKey to check ${next} opens.`,
+		);
+		const check = execFileSync("age", ["-d", "-i", withTouchId ? touchOnly : both, next], {
 			stdio: ["ignore", "pipe", "inherit"],
 			maxBuffer: 1 << 24,
 		});
@@ -89,7 +101,9 @@ try {
 		const old = from ? `${file}.replaced` : `${file}.yubikey-only`;
 		if (existsSync(file)) renameSync(file, old);
 		renameSync(next, file);
-		console.error(`${file}: opens with Touch ID or the YubiKey (old copy: ${old})`);
+		console.error(
+			`${file}: opens with ${withTouchId ? "Touch ID or the YubiKey" : "the YubiKey"} (old copy: ${old})`,
+		);
 	}
 } finally {
 	rmSync(tmp, { recursive: true, force: true });
