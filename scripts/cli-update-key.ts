@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Makes the command-line app's update key, once (docs/cli.md, "Install and updates"). Run it from a
-// real terminal on the Mac with the Touch ID identity:
+// real terminal, with the YubiKey plugged in:
 //
 //   node scripts/cli-update-key.ts
 //
 // The private half never touches the disk in the clear: it goes from memory into
-// ~/.config/bramble/cli-update-key.age, for Touch ID and the YubiKey like the other release
-// secrets (so a new Mac still opens it with the YubiKey), and into an
+// ~/.config/bramble/cli-update-key.age, for the YubiKey and, where this Mac has it, Touch ID, like
+// the other release secrets (so a new Mac still opens it with the YubiKey), and into an
 // offline copy under a passphrase you type (`age -p`), to keep off this Mac and apart from the
 // passphrase. Each is opened again to prove it holds the key. The public half goes into
 // clients/cli/src-rust/update-keys.txt, which the binary compiles in. Then
@@ -25,12 +25,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-	releaseIdentity,
-	SE_IDENTITY,
-	touchIdRecipient,
-	yubiKeyRecipient,
-} from "./age-yubikey-identity.ts";
+import { releaseIdentity, touchIdRecipient, yubiKeyRecipient } from "./age-yubikey-identity.ts";
 import { CLI_UPDATE_KEYS, publicHex, updateKey, updateKeys } from "./cli-update.ts";
 
 const WRAPPERS = join(homedir(), ".config/bramble");
@@ -45,18 +40,16 @@ const fail = (message: string): never => {
 
 if (existsSync(WRAPPED) || existsSync(OFFLINE))
 	fail(`${WRAPPED} or its offline copy exists already: one update key is enough.`);
-const recipient = touchIdRecipient();
-if (!recipient)
-	fail(
-		`no Touch ID identity at ${SE_IDENTITY}. Create it once with:\n` +
-			`  age-plugin-se keygen --access-control any-biometry -o ${SE_IDENTITY}`,
-	);
 let yubiKey = "";
 try {
 	yubiKey = yubiKeyRecipient();
 } catch (e) {
-	fail(`${(e as Error).message}\nThe key is wrapped for the YubiKey too: plug it in.`);
+	fail(`${(e as Error).message}\nThe key is wrapped for the YubiKey: plug it in.`);
 }
+// Touch ID as well, where this Mac has it (docs/release-signing.md, "Touch ID instead of the
+// YubiKey"); the YubiKey opens it either way.
+const touchId = touchIdRecipient();
+const recipients = [yubiKey, ...(touchId ? [touchId] : [])];
 if (updateKeys(readFileSync(KEY_LIST, "utf8")).length)
 	fail(`${CLI_UPDATE_KEYS} lists a key already; adding one is a rotation (docs/cli.md)`);
 
@@ -64,11 +57,11 @@ const { privateKey } = generateKeyPairSync("ed25519");
 const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
 const pub = publicHex(privateKey);
 
-execFileSync("age", ["-r", recipient as string, "-r", yubiKey, "-o", WRAPPED], {
+execFileSync("age", [...recipients.flatMap((r) => ["-r", r]), "-o", WRAPPED], {
 	input: pem,
 	stdio: ["pipe", "inherit", "inherit"],
 });
-console.log(`\nWrapped for Touch ID and the YubiKey: ${WRAPPED}`);
+console.log(`\nWrapped for the YubiKey${touchId ? " and Touch ID" : ""}: ${WRAPPED}`);
 console.log("Now a passphrase for the offline copy (age asks twice):");
 execFileSync("age", ["-p", "-o", OFFLINE], { input: pem, stdio: ["pipe", "inherit", "inherit"] });
 
@@ -78,7 +71,7 @@ const scratch = mkdtempSync(join(tmpdir(), "bramble-update-key-"));
 try {
 	const id = join(scratch, "id.txt");
 	writeFileSync(id, releaseIdentity(), { mode: 0o600 });
-	console.log("\nChecking the Touch ID copy (touch the sensor):");
+	console.log(`\nChecking ${WRAPPED} opens (${touchId ? "Touch ID" : "the YubiKey"}):`);
 	const wrapped = execFileSync("age", ["-d", "-i", id, WRAPPED], {
 		stdio: ["inherit", "pipe", "inherit"],
 	}).toString();
