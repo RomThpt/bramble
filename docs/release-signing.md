@@ -710,6 +710,15 @@ pnpm keys:touch-id                                   # the desktop updater key
 pnpm keys:touch-id ~/.config/bramble/asc-api-key.age # any other, by path
 ```
 
+**A new Mac** has a Secure Enclave of its own, so the identity file copied from the old one opens
+nothing: make a new one with the `keygen` line above, then convert each secret again. A secret
+wrapped for the old Mac's Touch ID alone (the three Sigsum keys were, until 2026-12-20) comes back
+from its offline passphrase copy instead, wrapped for both:
+
+```sh
+pnpm keys:touch-id --from <offline copy> ~/.config/bramble/sigsum-signing-key.age
+```
+
 `keys:touch-id` decrypts the file with the YubiKey, encrypts it to both recipients, asks for Touch
 ID once to prove the new file opens to the same secret, and only then swaps it in, keeping the old
 one as `<file>.yubikey-only`. The plaintext stays in memory. `scripts/age-yubikey-identity.ts` then

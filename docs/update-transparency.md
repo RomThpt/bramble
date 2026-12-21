@@ -123,8 +123,8 @@ does not compile without the key.
 | Backup key `1a1d40ab…` | `~/.config/bramble/sigsum-backup-key.age` only | Pinned in the app too, so losing the signing key does not strand every install |
 | Rate-limit key `7e511464…` | `SIGSUM_RATE_LIMIT_KEY` in `desktop-release` and `cli-release`; `~/.config/bramble/sigsum-rate-limit-key.age` | Proves submissions come from bramble.sh; its public half is a DNS record |
 
-The `.age` files are encrypted to the Touch ID identity (`age-plugin-se`), like the other release
-secrets, and `pnpm run ci:secrets --only desktop-release` (and `--only cli-release`) restores the
+The `.age` files are encrypted to the Touch ID identity (`age-plugin-se`) and the YubiKey, like the
+other release secrets, and `pnpm run ci:secrets --only desktop-release` (and `--only cli-release`) restores the
 two CI secrets from them.
 The Secure Enclave key cannot leave this Mac, so all three also have an offline copy encrypted with
 a passphrase only (`age -p`), kept off this Mac and apart from the passphrase. The backup key is the

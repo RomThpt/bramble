@@ -4,8 +4,13 @@
 // file opens before it replaces the old one. The plaintext stays in memory. The YubiKey-only
 // original is kept beside it as <file>.yubikey-only. See docs/release-signing.md.
 //
+// With --from, the secret comes from its offline copy (`age -p`, its passphrase typed) instead:
+// for a file this Mac can't open, such as one wrapped for another Mac's Touch ID only. The file
+// it replaces is kept as <file>.replaced.
+//
 //   pnpm keys:touch-id                       # the desktop updater key
 //   pnpm keys:touch-id ~/.config/bramble/asc-api-key.age ...
+//   pnpm keys:touch-id --from <offline copy> ~/.config/bramble/sigsum-signing-key.age
 
 import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -32,15 +37,21 @@ if (!touchId)
 		`no Touch ID identity at ${SE_IDENTITY}. Create it once with:\n` +
 			`  brew install age-plugin-se && age-plugin-se keygen --access-control any-biometry -o ${SE_IDENTITY}`,
 	);
+const args = process.argv.slice(2);
+const from = args[0] === "--from" ? args[1] : undefined;
+if (args[0] === "--from" && (!from || args.length !== 3))
+	fail("usage: pnpm keys:touch-id --from <offline copy> <file to write>");
+if (from && !existsSync(from)) fail(`no ${from}`);
 let yubiKey = "";
 try {
 	yubiKey = yubiKeyRecipient();
 } catch (e) {
 	fail(
-		`${(e as Error).message}\nRe-wrapping needs the YubiKey this once, to open the current file.`,
+		`${(e as Error).message}\nRe-wrapping needs the YubiKey this once, ` +
+			(from ? "as the second recipient." : "to open the current file."),
 	);
 }
-const files = process.argv.slice(2).length ? process.argv.slice(2) : [KEY_AGE];
+const files = from ? [args[2] as string] : args.length ? args : [KEY_AGE];
 
 const tmp = mkdtempSync(join(tmpdir(), "bramble-touchid-"));
 try {
@@ -50,9 +61,10 @@ try {
 	writeFileSync(touchOnly, touchIdIdentity() ?? "", { mode: 0o600 });
 
 	for (const file of files) {
-		if (!existsSync(file)) fail(`no ${file}`);
-		notifyYubiKeyTouch(`re-wrap ${file} for Touch ID`);
-		const plaintext = execFileSync("age", ["-d", "-i", both, file], {
+		if (!from && !existsSync(file)) fail(`no ${file}`);
+		if (from) console.error(`The passphrase of ${from}:`);
+		else notifyYubiKeyTouch(`re-wrap ${file} for Touch ID`);
+		const plaintext = execFileSync("age", from ? ["-d", from] : ["-d", "-i", both, file], {
 			stdio: ["inherit", "pipe", "inherit"],
 			maxBuffer: 1 << 24,
 		});
@@ -74,9 +86,10 @@ try {
 			rmSync(next, { force: true });
 			fail(`${next} did not open to the same secret; ${file} is unchanged.`);
 		}
-		renameSync(file, `${file}.yubikey-only`);
+		const old = from ? `${file}.replaced` : `${file}.yubikey-only`;
+		if (existsSync(file)) renameSync(file, old);
 		renameSync(next, file);
-		console.error(`${file}: opens with Touch ID or the YubiKey (old copy: ${file}.yubikey-only)`);
+		console.error(`${file}: opens with Touch ID or the YubiKey (old copy: ${old})`);
 	}
 } finally {
 	rmSync(tmp, { recursive: true, force: true });
