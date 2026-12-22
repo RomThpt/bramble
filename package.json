@@ -72,6 +72,7 @@
 		"test:desktop": "cd clients/desktop/src-tauri && cargo test",
 		"test:e2e": "playwright test",
 		"test:e2e:android": "playwright test --config playwright.android.config.ts",
+		"test:e2e:browser-sign-in": "playwright test --config playwright.browser-sign-in.config.ts",
 		"test:e2e:sync": "playwright test --config playwright.sync.config.ts",
 		"test:e2e:desktop-link": "pnpm --filter @vault/platform-extension run build:chromium && cargo build --manifest-path clients/desktop/src-tauri/Cargo.toml && playwright test --config playwright.desktop-link.config.ts",
 		"test:e2e:website": "playwright test --config playwright.website.config.ts",

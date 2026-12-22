@@ -1,7 +1,6 @@
 # End-to-end tests (Playwright)
 
-Five suites, each with its own config, because they need different things attached. Only the first
-two are CI-safe.
+Each suite has its own config because it needs different things attached.
 
 | Suite | Command | Needs | What it reaches |
 | --- | --- | --- | --- |
@@ -10,6 +9,7 @@ two are CI-safe.
 | `sync/` | `pnpm test:e2e:sync` | a CLI build for `cli-pair` (servers auto-start) | two peers pairing over real WebRTC, or the relay |
 | `android/` | `pnpm test:e2e:android` | a device attached | the **shipped** app: uniffi Rust core, native storage |
 | `desktop-link/` | `pnpm test:e2e:desktop-link` | macOS (builds the desktop app) | the real desktop app and extension, linked over native messaging |
+| `browser-sign-in/` | `pnpm test:e2e:browser-sign-in` | Chromium | approval and session hand-off against a synthetic site |
 
 `ios/maestro/` holds [Maestro](https://docs.maestro.dev) flows instead, because Playwright can't
 drive the iOS app. They are run by hand; see [below](#iosmaestro-the-ios-app-in-a-simulator).
@@ -46,11 +46,22 @@ seconds.
 pnpm exec playwright install chromium   # the full build, not just the headless shell
 ```
 
-Every suite launches a real extension profile, so build it after source changes:
+Build the extension after source changes for suites that load it:
 
 ```sh
 pnpm --filter @vault/platform-extension build:chromium
 ```
+
+## `browser-sign-in/` — owner-approved sign-in
+
+`pnpm test:e2e:browser-sign-in` exercises the proposed flow from #425 with a fixture login in a
+disposable Chromium context. The fixture intercepts all web requests. Approval applies once to
+the selected fixture entry in the prepared tab and document. The requester gets a status, then
+access to a fresh tab only after the sign-in tab closes and the site confirms the session.
+
+The test runner owns both sides of the boundary. A desktop integration will need to isolate the
+vault, browser controls, profile, and screen from the requesting process as well as gate the
+approved fill on the prepared document. The fixture uses no app, extension, or real vault.
 
 ## Writing a test that can't flake
 
